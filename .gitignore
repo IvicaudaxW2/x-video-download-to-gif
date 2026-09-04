@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+
+build/
+dist/
+*.spec
+
+downloads/
+release/
+*.mp4
+*.gif
+
+cookies.txt
+*.cookies.txt
+.env
+.idea/
+.claude/
