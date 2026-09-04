@@ -1,6 +1,5 @@
 # x-video-download-to-gif
-一个 Windows 图形化工具，可下载 X/Twitter 视频并一键转换为 GIF。
-A Windows GUI tool for downloading X/Twitter videos and converting them to GIF.
+
 这是一个基于 `yt-dlp` 的 X/Twitter 视频下载 CLI。它会把 `x.com` 链接自动转成 `twitter.com`，也会处理 Markdown 里常见的 `\_` 转义。
 
 ## 安装
