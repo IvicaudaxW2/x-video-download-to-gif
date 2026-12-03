@@ -8,11 +8,30 @@
 
 [下载 LoopPerch 0.4.1](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.4.1) · [扩展源码和设置说明](chrome-extension/README.md)
 
+| 视频右键菜单 | 批量保存结果 |
+| --- | --- |
+| ![黑色右键菜单，包含 Convert to GIF、Download MP4 和 Download all post media](docs/screenshots/right-click-menu.png) | ![LoopPerch 下载面板显示四个 GIF 已保存](docs/screenshots/saved-gifs.png) |
+
+右键菜单和下载结果使用合成测试素材演示。
+
+### 从 GitHub 安装
+
 1. 下载并解压 Release 中的 `loopperch-chrome.zip`。
 2. 打开 `chrome://extensions`，开启「开发者模式」。
 3. 点击「加载未打包的扩展程序」，选择包含 `manifest.json` 的文件夹，然后刷新 X 页面。
 
+![Chrome 扩展页面已开启开发者模式，左上角显示加载未打包的扩展程序按钮](docs/screenshots/load-unpacked.png)
+
+### 使用与设置
+
 在 X 的普通视频上右键选择「转为 GIF」。可以截取最长 30 秒的片段，调整 GIF 宽度和帧率，也可以下载 MP4、保存 X 原生动图和图片、批量处理单条帖子。设置支持指定下载位置、限制源文件大小和缩小图片。界面支持英文、简体中文和繁体中文。
+
+<details>
+<summary>查看下载和 GIF 设置</summary>
+
+![LoopPerch 设置页，包含下载位置、文件大小上限、图片尺寸、GIF 宽度和帧率](docs/screenshots/settings.png)
+
+</details>
 
 请仅下载和转换你有权使用的媒体，并遵守 X 的条款。本项目为独立工具，与 X Corp 无隶属关系。项目源码采用 [MIT 许可证](LICENSE)。
 
