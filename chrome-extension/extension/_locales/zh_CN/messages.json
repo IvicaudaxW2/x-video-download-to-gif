@@ -1,0 +1,335 @@
+{
+  "extName": {
+    "message": "LoopPerch"
+  },
+  "extDescription": {
+    "message": "右键把 X 视频转为 GIF，全程在 Chrome 本机处理。支持将 GIF、MP4 和图片保存到指定文件夹。"
+  },
+  "settings": {
+    "message": "设置"
+  },
+  "back": {
+    "message": "返回下载面板"
+  },
+  "privacy": {
+    "message": "隐私政策"
+  },
+  "panelIntro": {
+    "message": "在 X 视频上右键，即可转为 GIF。"
+  },
+  "postUrl": {
+    "message": "X 帖子链接"
+  },
+  "read": {
+    "message": "读取"
+  },
+  "openPanel": {
+    "message": "打开独立面板"
+  },
+  "openPost": {
+    "message": "打开 X 帖子"
+  },
+  "initialNotice": {
+    "message": "在 X 的媒体上点右键，或在这里粘贴帖子链接。"
+  },
+  "saveAll": {
+    "message": "下载全部"
+  },
+  "progress": {
+    "message": "下载进度"
+  },
+  "clearFinished": {
+    "message": "清除已结束"
+  },
+  "localOnly": {
+    "message": "媒体在本机处理。"
+  },
+  "defaultFormat": {
+    "message": "面板默认格式"
+  },
+  "gifOptions": {
+    "message": "GIF 尺寸和帧率"
+  },
+  "gifWidth": {
+    "message": "最大宽度（像素）"
+  },
+  "fps": {
+    "message": "帧率（fps）"
+  },
+  "gifHint": {
+    "message": "宽度可设为 128–1280 像素。填 0 保留原尺寸，最长边不超过 1280 像素。缩短片段或降低帧率可减小文件。"
+  },
+  "imageOptions": {
+    "message": "图片尺寸"
+  },
+  "imageEdge": {
+    "message": "最长边上限（像素）"
+  },
+  "imageHint": {
+    "message": "填 0 下载原图，填写 256–4096 可缩小超出尺寸的图片。"
+  },
+  "limits": {
+    "message": "文件大小上限"
+  },
+  "sourceLimit": {
+    "message": "源文件大小上限（MiB）"
+  },
+  "limitsHint": {
+    "message": "对每个视频和图片单独生效。需要下载更大的文件时可调高。GIF 输出最大 100 MiB。"
+  },
+  "location": {
+    "message": "下载位置"
+  },
+  "chromeFolder": {
+    "message": "Chrome 下载目录"
+  },
+  "chosenFolder": {
+    "message": "指定文件夹"
+  },
+  "askFolder": {
+    "message": "每次询问保存位置"
+  },
+  "chooseFolder": {
+    "message": "选择文件夹…"
+  },
+  "noneFolder": {
+    "message": "尚未选择文件夹。"
+  },
+  "folderHelp": {
+    "message": "重启 Chrome 后，可能需要重新授权访问。"
+  },
+  "restoreFolder": {
+    "message": "恢复访问"
+  },
+  "folderAccess": {
+    "message": "请在设置里选择下载文件夹或恢复访问。"
+  },
+  "folderFailure": {
+    "message": "无法写入指定文件夹。请检查目录权限和剩余空间。"
+  },
+  "saveSettings": {
+    "message": "保存设置"
+  },
+  "saved": {
+    "message": "已保存"
+  },
+  "invalidSettings": {
+    "message": "请按各字段旁的范围填写。"
+  },
+  "gif": {
+    "message": "GIF"
+  },
+  "mp4": {
+    "message": "MP4"
+  },
+  "video": {
+    "message": "视频"
+  },
+  "animation": {
+    "message": "动图"
+  },
+  "image": {
+    "message": "图片"
+  },
+  "downloadMedia": {
+    "message": "下载媒体"
+  },
+  "downloadMp4": {
+    "message": "下载 MP4"
+  },
+  "downloadGif": {
+    "message": "下载 GIF"
+  },
+  "downloadImage": {
+    "message": "下载图片"
+  },
+  "downloadAll": {
+    "message": "下载本帖全部媒体"
+  },
+  "convertGif": {
+    "message": "转为 GIF"
+  },
+  "extensionActions": {
+    "message": "LoopPerch 下载"
+  },
+  "downloadingMp4": {
+    "message": "正在下载 MP4…"
+  },
+  "downloadingGif": {
+    "message": "正在下载 GIF…"
+  },
+  "downloadingImage": {
+    "message": "正在下载图片…"
+  },
+  "queued": {
+    "message": "等待处理"
+  },
+  "queuedCount": {
+    "message": "已排队 $1 项。"
+  },
+  "queuedItem": {
+    "message": "第 $1 项已加入下载队列。"
+  },
+  "itemError": {
+    "message": "第 $1 项：$2"
+  },
+  "readingMedia": {
+    "message": "正在读取媒体…"
+  },
+  "readingSize": {
+    "message": "正在读取 $1 MiB…"
+  },
+  "saving": {
+    "message": "正在保存文件…"
+  },
+  "finished": {
+    "message": "文件已保存"
+  },
+  "canceled": {
+    "message": "已取消"
+  },
+  "cancel": {
+    "message": "取消"
+  },
+  "sizeVideo": {
+    "message": "此视频约 $1 MiB，当前上限为 $2 MiB。请在设置中调高文件大小上限后重试。"
+  },
+  "sizeImage": {
+    "message": "此图片约 $1 MiB，当前上限为 $2 MiB。请在设置中调高文件大小上限后重试。"
+  },
+  "sizeUnknown": {
+    "message": "此$1超过 $2 MiB 上限。请在设置中调高文件大小上限后重试。"
+  },
+  "sourceHardLimit": {
+    "message": "此文件约 $1 MiB，超过 LoopPerch 的 256 MiB 源文件上限。请选用更小的源文件。"
+  },
+  "overOutput": {
+    "message": "GIF 超过 100 MiB。请在设置中降低宽度或帧率，或选择较短片段。"
+  },
+  "invalidLink": {
+    "message": "请粘贴有效的 X 帖子链接。"
+  },
+  "refreshPage": {
+    "message": "请刷新 X 页面后重试。"
+  },
+  "awaitMedia": {
+    "message": "媒体尚未载入。请刷新帖子，等媒体显示后重试。"
+  },
+  "contextNeeded": {
+    "message": "请在 X 帖子的媒体上点右键。"
+  },
+  "waitPost": {
+    "message": "正在等待媒体。在 X 打开帖子，按提示登录。"
+  },
+  "noMedia": {
+    "message": "没有读到媒体。请在 X 打开帖子，等载入完成后重试。"
+  },
+  "mediaCount": {
+    "message": "媒体 · $1 项"
+  },
+  "mediaNumber": {
+    "message": "第 $1 项"
+  },
+  "mediaPreview": {
+    "message": "第 $1 项预览"
+  },
+  "duration": {
+    "message": "$1 秒"
+  },
+  "unknownTime": {
+    "message": "时长待检测"
+  },
+  "to": {
+    "message": "至"
+  },
+  "seconds": {
+    "message": "秒"
+  },
+  "start": {
+    "message": "第 $1 项开始秒数"
+  },
+  "end": {
+    "message": "第 $1 项结束秒数"
+  },
+  "full": {
+    "message": "视频结束"
+  },
+  "selectItem": {
+    "message": "请选择要下载的媒体。"
+  },
+  "selectClip": {
+    "message": "请选择不超过 30 秒的片段。"
+  },
+  "chooseMissing": {
+    "message": "媒体暂时不可用。请刷新帖子后重试。"
+  },
+  "byType": {
+    "message": "按媒体类型下载"
+  },
+  "gifMode": {
+    "message": "GIF · $1 · $2 fps"
+  },
+  "originalGif": {
+    "message": "原尺寸，上限 1280 px"
+  },
+  "mp4Mode": {
+    "message": "MP4 · 完整视频"
+  },
+  "connection": {
+    "message": "无法连接 LoopPerch。请重新打开扩展后重试。"
+  },
+  "queueLimit": {
+    "message": "排队项目过多。请等待部分下载完成后重试。"
+  },
+  "duplicate": {
+    "message": "这个文件已在下载队列中。"
+  },
+  "fetchError": {
+    "message": "无法获取媒体（$1）。请刷新 X 帖子后重试。"
+  },
+  "invalidMedia": {
+    "message": "不支持此媒体地址或文件格式。"
+  },
+  "timeout": {
+    "message": "下载超时。请尝试更小的文件或更短的片段。"
+  },
+  "decode": {
+    "message": "Chrome 无法解码此文件。请尝试下载原格式。"
+  },
+  "interrupted": {
+    "message": "Chrome 中断了下载。请重试。"
+  },
+  "restart": {
+    "message": "Chrome 已重启。请重新下载。"
+  },
+  "clipInvalid": {
+    "message": "请填写视频时长范围内有效的起止时间。"
+  },
+  "clipDuration": {
+    "message": "无法读取视频时长。请在 X 播放一次再重试。"
+  },
+  "tooManyFrames": {
+    "message": "请降低帧率或缩短片段。"
+  },
+  "sourceDimensions": {
+    "message": "Chrome 无法读取素材尺寸。"
+  },
+  "privacyWhat": {
+    "message": "LoopPerch 读取你打开的 X 页面中的媒体信息，从 X 获取所选媒体，并在本机完成 GIF 转换和图片缩放。"
+  },
+  "privacyAccount": {
+    "message": "LoopPerch 不要求账号密码，也不读取 Cookie。X 按需使用浏览器现有登录会话。"
+  },
+  "privacyTransfer": {
+    "message": "没有统计或广告，也不会把帖子链接或媒体传给第三方处理服务。"
+  },
+  "privacyStorage": {
+    "message": "偏好和文件夹授权保存在浏览器本地。媒体信息和队列状态仅在浏览器会话中保留。下载文件保存在你的设备上。"
+  },
+  "privacyPermissions": {
+    "message": "权限用于添加 X 菜单项、获取 X 媒体、本机处理和保存文件。指定文件夹时需要在 Chrome 的目录选择器中授权。"
+  },
+  "privacyIndependent": {
+    "message": "LoopPerch 是独立扩展，与 X Corp 无隶属关系。"
+  }
+}

@@ -1,0 +1,7 @@
+gifenc 1.0.3, Copyright (c) 2017 Matt DesLauriers, MIT License.
+The full license is in vendor/gifenc-LICENSE.txt.
+Original source is included in vendor/gifenc-source.
+The compiled module and source map are included in vendor.
+
+This extension uses the browser's built-in media decoder and a bundled
+JavaScript GIF encoder. It does not redistribute FFmpeg or Python.

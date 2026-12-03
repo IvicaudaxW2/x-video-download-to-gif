@@ -1,0 +1,12 @@
+{
+  "name": "loopperch-extension",
+  "version": "0.4.1",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/core.test.cjs",
+    "test:browser": "node tests/browser.cjs",
+    "package": "node scripts/package.cjs"
+  },
+  "dependencies": { "gifenc": "1.0.3" },
+  "devDependencies": { "@playwright/test": "1.65.2" }
+}

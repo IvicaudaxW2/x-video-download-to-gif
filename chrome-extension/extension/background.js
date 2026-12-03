@@ -1,0 +1,257 @@
+importScripts('i18n.js','core.js');
+const Core=XGifCore;
+const t=lpText;
+const ACTIVE_STATES = new Set(['queued', 'fetching', 'encoding', 'saving']);
+const MENU = Object.freeze({save:'xgif-save', batch:'xgif-batch', gif:'xgif-convert', photo:'xgif-photo'});
+let storageChain=Promise.resolve(), creatingOffscreen;
+function serial(work) { const result=storageChain.then(work,work); storageChain=result.catch(()=>{}); return result; }
+function extensionSender(sender) { return sender.url?.startsWith(chrome.runtime.getURL('')); }
+function xSender(sender) { try { return Boolean(sender.tab?.id)&&['x.com','twitter.com'].includes(new URL(sender.url||sender.tab.url).hostname); } catch { return false; } }
+async function state() { const data=await chrome.storage.session.get(['posts','jobs']); return {posts:data.posts||{},jobs:data.jobs||[]}; }
+async function updateJob(id,patch) {
+  return serial(async()=> {
+    const data=await state(), job=data.jobs.find(j=>j.id===id);
+    if (!job || (job.status === 'cancelled' && patch.status !== 'cancelled')) return;
+    Object.assign(job,patch,{updatedAt:Date.now()});
+    await chrome.storage.session.set({jobs:data.jobs}); return job;
+  });
+}
+async function ensureOffscreen() {
+  const contexts=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[chrome.runtime.getURL('offscreen.html')]});
+  if (contexts.length) return;
+  if (!creatingOffscreen) creatingOffscreen=chrome.offscreen.createDocument({url:'offscreen.html',reasons:['BLOBS','WORKERS'],justification:'在本机解码短视频并编码 GIF，使关闭弹窗后转换仍能完成。'}).finally(()=>{creatingOffscreen=null;});
+  await creatingOffscreen;
+}
+async function listMedia(id) { const data=await state(); return data.posts[id]||null; }
+
+async function queueMedia(post, item, {format, start, end, tabId} = {}) {
+  const {settings} = await chrome.storage.local.get('settings');
+  const config = Core.settings(settings);
+  if (item.type === 'photo' || format === 'auto') config.format = Core.naturalFormat(item);
+  else if (format === 'gif' || format === 'mp4') config.format = format;
+  if (config.format === 'gif') {
+    const from = start === '' || start == null ? null : Number(start);
+    const to = end === '' || end == null ? null : Number(end);
+    if ((from !== null && (!Number.isFinite(from) || from < 0)) ||
+        (to !== null && (!Number.isFinite(to) || to <= 0))) throw new Error(t('clipInvalid'));
+    if (item.duration) Core.clipPlan(item.duration, from, to, config);
+  }
+  const job = {
+    id:crypto.randomUUID(), postId:post.id, itemId:item.id, index:item.index,
+    format:config.format, filename:Core.filename(post,item,config.format),
+    status:'queued', progress:0, detail:t('queued'), createdAt:Date.now(), updatedAt:Date.now(), tabId, saveMode:config.saveMode,
+  };
+  await ensureOffscreen();
+  await serial(async () => {
+    const {jobs} = await state();
+    const active = jobs.filter(entry => ACTIVE_STATES.has(entry.status));
+    if (active.length >= 12) throw new Error(t('queueLimit'));
+    if (active.some(entry => entry.postId === post.id && entry.itemId === item.id && entry.format === config.format)) {
+      throw new Error(t('duplicate'));
+    }
+    const recent = jobs.filter(entry => !ACTIVE_STATES.has(entry.status)).slice(-35);
+    await chrome.storage.session.set({jobs:[...recent, ...active, job]});
+  });
+  try {
+    const ack = await chrome.runtime.sendMessage({target:'offscreen', type:'ENQUEUE', job:{...job,item,config,start,end,locale:chrome.i18n.getUILanguage()}});
+    if (!ack?.ok) throw new Error(ack?.error || t('connection'));
+  } catch (error) {
+    await updateJob(job.id, {status:'error', detail:error.message});
+    throw error;
+  }
+  return job;
+}
+
+function createMenus() {
+  chrome.contextMenus.removeAll(() => {
+    if (chrome.runtime.lastError) return;
+    const sites = ['https://x.com', 'https://twitter.com'];
+    const scope = {documentUrlPatterns:sites.map(site => `${site}/*`)};
+    const entries = [
+      {...scope, id:MENU.gif, title:t('convertGif'), contexts:['video']},
+      {...scope, id:MENU.save, title:t('downloadMedia'), contexts:['video']},
+      {...scope, id:MENU.photo, title:t('downloadImage'), contexts:['image','link'],
+        targetUrlPatterns:['https://pbs.twimg.com/media/*', ...sites.map(site => `${site}/*/status/*/photo/*`)]},
+      {id:MENU.batch, title:t('downloadAll'), contexts:['page','video','image'],
+        documentUrlPatterns:sites.map(site => `${site}/*/status/*`)},
+    ];
+    for (const entry of entries) chrome.contextMenus.create(entry);
+  });
+}
+
+async function showOnPage(tabId, text, settings=false) {
+  try {
+    await chrome.tabs.sendMessage(tabId, {type:'SHOW_CONTEXT_STATUS', text, settings}, {frameId:0});
+    return true;
+  } catch { return false; }
+}
+
+async function openPicker(tabId, postId, format, itemId) {
+  const params = new URLSearchParams({panel:'1', post:postId, source:String(tabId), format});
+  if (itemId) params.set('item', itemId);
+  await chrome.tabs.create({url:chrome.runtime.getURL(`app.html?${params}`)});
+}
+
+async function handleContextMenu(info, tab, context) {
+  if (!Object.values(MENU).includes(info.menuItemId) || !tab?.id) return;
+  try { context ??= await chrome.tabs.sendMessage(tab.id, {type:'GET_CONTEXT'}, {frameId:info.frameId ?? 0}); }
+  catch { /* A page opened before extension install may need a refresh. */ }
+  const postId = Core.postId(info.linkUrl) || context?.postId || Core.postId(info.pageUrl || tab.url);
+  const wantsPhoto = info.menuItemId === MENU.photo;
+  const format = info.menuItemId === MENU.gif ? 'gif' : 'auto';
+  const photo = wantsPhoto && (Core.photoURL(info.srcUrl) || Core.photoURL(context?.photo));
+  let post = postId && await listMedia(postId);
+  const click = context?.postId === postId ? context : {};
+  const index = click.index || Number(info.linkUrl?.match(/\/photo\/(\d+)(?:[/?#]|$)/)?.[1]) || null;
+  let item = post && Core.selectContextItem(post, {
+    ...click, index,
+    type:wantsPhoto ? 'photo' : click.type,
+    mediaUrl:Core.mediaURL(info.srcUrl) || click.mediaUrl,
+    poster:Core.imageURL(info.srcUrl) || click.poster,
+    photo:photo || click.photo,
+  });
+  if (photo && !item && info.menuItemId !== MENU.batch) {
+    item = Core.cleanItem({type:'photo', url:photo, index:index || 1, id:`photo-${index || 1}`});
+    post ||= Core.cleanPost({id:postId, items:[item]});
+  }
+  if (!post) {
+    const guidance = t(postId ? 'awaitMedia' : 'contextNeeded');
+    if (!(await showOnPage(tab.id, guidance)) && postId) await openPicker(tab.id, postId, format);
+    return;
+  }
+
+  if (info.menuItemId === MENU.batch) {
+    const failures = [];
+    let queued = 0;
+    for (const item of post.items) {
+      try { await queueMedia(post, item, {format:'auto', tabId:tab.id}); queued++; }
+      catch (error) { failures.push(t('itemError',item.index,error.message)); }
+    }
+    await showOnPage(tab.id, [t('queuedCount',queued), ...failures].join(' '));
+    return;
+  }
+
+  const output = format === 'auto' && item ? Core.naturalFormat(item) : format;
+  if (!item || (output === 'gif' && item.duration > Core.DEFAULTS.maxSeconds)) {
+    await openPicker(tab.id, postId, output, item?.id);
+    return;
+  }
+  await queueMedia(post, item, {format:output, tabId:tab.id});
+  await showOnPage(tab.id,t(output==='gif'?'downloadingGif':output==='image'?'downloadingImage':'downloadingMp4'));
+}
+
+chrome.runtime.onInstalled.addListener(createMenus);
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  handleContextMenu(info, tab).catch(error => showOnPage(tab.id, error.message));
+});
+async function handle(message,sender) {
+  const {type}=message;
+  if (type === 'CONTEXT_ACTION') {
+    if (!xSender(sender) || !/^\d{1,25}$/.test(message.context?.postId) || message.context.pageUrl !== sender.url) {
+      throw new Error(t('refreshPage'));
+    }
+    await handleContextMenu({menuItemId:message.command, pageUrl:sender.url}, sender.tab, message.context);
+    return {ok:true};
+  }
+  if (type === 'OPEN_CONTEXT_SETTINGS' && xSender(sender)) {
+    await chrome.runtime.openOptionsPage();
+    return {ok:true};
+  }
+  if (type==='MEDIA_FOUND') {
+    if (!xSender(sender)) throw new Error(t('invalidMedia'));
+    const post=Core.cleanPost(message.post); if (!post) return {ok:true};
+    await serial(async()=> {
+      const data=await state(), old=data.posts[post.id];
+      // A partial DOM observation must not replace the full multi-media response.
+      if (!old||post.items.length>=old.items.length) data.posts[post.id]={...post,tabId:sender.tab.id,seenAt:Date.now()};
+      const entries=Object.entries(data.posts).sort((a,b)=>b[1].seenAt-a[1].seenAt).slice(0,100);
+      await chrome.storage.session.set({posts:Object.fromEntries(entries)});
+    }); return {ok:true};
+  }
+  if (sender.url===chrome.runtime.getURL('offscreen.html')) {
+    if (type==='JOB_PROGRESS') { await updateJob(message.id,{status:message.status,progress:Math.max(0,Math.min(100,Number(message.progress)||0)),detail:String(message.detail||'').slice(0,200)}); return {ok:true}; }
+    if (type==='JOB_ERROR') {
+      const job = await updateJob(message.id,{status:message.cancelled?'cancelled':'error',detail:String(message.error||t('interrupted')).slice(0,300),settings:!!message.settings});
+      if (job?.tabId && !message.cancelled) await showOnPage(job.tabId,job.detail,job.settings);
+      return {ok:true};
+    }
+    if (type==='JOB_FILE_SAVED') {
+      await updateJob(message.id,{status:'done',progress:100,detail:t('finished'),filename:message.filename,bytes:Number(message.bytes)||0});
+      return {ok:true};
+    }
+    if (type==='JOB_READY') {
+      if (!String(message.url).startsWith(`blob:${chrome.runtime.getURL('')}`)) throw new Error(t('invalidMedia'));
+      const data=await state(), job=data.jobs.find(j=>j.id===message.id);
+      if (!job) throw new Error(t('interrupted'));
+      if (job.status==='cancelled') return {ok:false,error:t('canceled')};
+      try {
+        if (job.format === 'image' && !Core.imageExtension(message.mime)) throw new Error(t('invalidMedia'));
+        const filename = job.format === 'image' ? Core.withExtension(job.filename,message.mime) : job.filename;
+        const downloadId=await chrome.downloads.download({url:message.url,filename,conflictAction:'uniquify',saveAs:job.saveMode==='ask'});
+        await updateJob(job.id,{status:'saving',progress:100,detail:t('saving'),filename,downloadId,bytes:Number(message.bytes)||0});
+        // Download completion can race the session write for very small files.
+        const [download]=await chrome.downloads.search({id:downloadId});
+        if (download?.state==='complete') await finishDownload(downloadId,'complete');
+        else if (download?.state==='interrupted') await finishDownload(downloadId,'interrupted');
+        return {ok:true};
+      } catch (error) { await updateJob(job.id,{status:'error',detail:error.message}); throw error; }
+    }
+  }
+  if (!extensionSender(sender)) throw new Error(t('connection'));
+  if (type==='GET_STATE') { const data=await state(); const {settings}=await chrome.storage.local.get('settings'); return {ok:true,jobs:data.jobs,settings:Core.settings(settings)}; }
+  if (type==='GET_MEDIA') return {ok:true,post:await listMedia(String(message.postId))};
+  if (type==='LOCATE_POST') {
+    const id=Core.postId(message.url); if (!id) throw new Error(t('invalidLink'));
+    const post=await listMedia(id); if (post) return {ok:true,post};
+    const tabs=await chrome.tabs.query({url:['https://x.com/*','https://twitter.com/*']});
+    let tab=tabs.find(tab=>Core.postId(tab.url)===id);
+    if (!tab) tab=await chrome.tabs.create({url:`https://x.com/i/status/${id}`,active:false});
+    return {ok:true,pending:true,postId:id,tabId:tab.id};
+  }
+  if (type==='OPEN_TAB') {
+    const tab=await chrome.tabs.get(Number(message.tabId));
+    if (!Core.postId(tab.url)) throw new Error(t('noMedia'));
+    await chrome.tabs.update(tab.id,{active:true}); return {ok:true};
+  }
+  if (type==='START_BATCH') {
+    const post=await listMedia(String(message.postId));if(!post)throw new Error(t('noMedia'));
+    const results=[];
+    for(const item of post.items){
+      const clip=Array.isArray(message.clips)?message.clips.find(c=>c.itemId===item.id):null;
+      try{const job=await queueMedia(post,item,{format:message.format,start:clip?.start,end:clip?.end});results.push({index:item.index,ok:true,id:job.id});}
+      catch(error){results.push({index:item.index,ok:false,error:error.message});}
+    }
+    return {ok:true,results};
+  }
+  if (type==='START_JOB') {
+    const post=await listMedia(String(message.postId)), item=post?.items.find(item=>item.id===message.itemId);
+    if (!post||!item) throw new Error(t('chooseMissing'));
+    const job = await queueMedia(post, item, message);
+    return {ok:true,job};
+  }
+  if (type==='CANCEL_JOB') {
+    const data=await state(), job=data.jobs.find(j=>j.id===message.id);
+    if (job&&!['done','error','cancelled'].includes(job.status)) {
+      await updateJob(job.id,{status:'cancelled',detail:t('canceled')});
+      if (job.downloadId) await chrome.downloads.cancel(job.downloadId).catch(()=>{});
+      await chrome.runtime.sendMessage({target:'offscreen',type:'CANCEL',id:job.id}).catch(()=>{});
+    } return {ok:true};
+  }
+  if (type==='CLEAR_JOBS') { await serial(async()=> {const data=await state();await chrome.storage.session.set({jobs:data.jobs.filter(j=>!['done','error','cancelled'].includes(j.status))});}); return {ok:true}; }
+  throw new Error(t('connection'));
+}
+async function finishDownload(id,status) {
+  const data=await state(), job=data.jobs.find(j=>j.downloadId===id);
+  if (!job) return;
+  const cancelled=job.status==='cancelled';
+  await updateJob(job.id,{status:cancelled?'cancelled':status==='complete'?'done':'error',detail:t(cancelled?'canceled':status==='complete'?'finished':'interrupted')});
+  await chrome.runtime.sendMessage({target:'offscreen',type:'RELEASE',id:job.id}).catch(()=>{});
+}
+chrome.downloads.onChanged.addListener(delta=> { if (delta.state?.current==='complete'||delta.state?.current==='interrupted') finishDownload(delta.id,delta.state.current).catch(()=>{}); });
+chrome.runtime.onMessage.addListener((message,sender,respond)=> {
+  if (message?.target==='offscreen') return false;
+  handle(message||{},sender).then(respond,error=>respond({ok:false,error:error.message||String(error)})); return true;
+});
+chrome.runtime.onStartup.addListener(()=> {
+  serial(async()=> {const data=await state();for (const job of data.jobs) if (ACTIVE_STATES.has(job.status)) Object.assign(job,{status:'error',detail:t('restart')});await chrome.storage.session.set({jobs:data.jobs});}).catch(()=>{});
+});

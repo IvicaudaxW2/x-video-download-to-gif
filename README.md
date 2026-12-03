@@ -1,10 +1,26 @@
 # x-video-download-to-gif
-A Windows GUI tool for downloading X/Twitter videos and converting them to GIF.
-一个 Windows 图形化工具，可下载 X/Twitter 视频并一键转换为 GIF。
 
-这是一个基于 `yt-dlp` 的 X/Twitter 视频下载 CLI。它会把 `x.com` 链接自动转成 `twitter.com`，也会处理 Markdown 里常见的 `\_` 转义。
+**LoopPerch** 是一个 Chrome 扩展，可以在 X 视频上右键，将选中的片段在本机转为 GIF。仓库也包含原来的 Windows 图形界面和 Python 命令行工具。
 
-## 安装
+**English:** Convert X videos to GIF with a right-click in Chrome. Includes a Windows GUI and Python CLI.
+
+## LoopPerch · Chrome 扩展
+
+[下载 LoopPerch 0.4.1](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.4.1) · [扩展源码和设置说明](chrome-extension/README.md)
+
+1. 下载并解压 Release 中的 `loopperch-chrome.zip`。
+2. 打开 `chrome://extensions`，开启「开发者模式」。
+3. 点击「加载未打包的扩展程序」，选择包含 `manifest.json` 的文件夹，然后刷新 X 页面。
+
+在 X 的普通视频上右键选择「转为 GIF」。可以截取最长 30 秒的片段，调整 GIF 宽度和帧率，也可以下载 MP4、保存 X 原生动图和图片、批量处理单条帖子。设置支持指定下载位置、限制源文件大小和缩小图片。界面支持英文、简体中文和繁体中文。
+
+请仅下载和转换你有权使用的媒体，并遵守 X 的条款。本项目为独立工具，与 X Corp 无隶属关系。项目源码采用 [MIT 许可证](LICENSE)。
+
+## Windows GUI 和 Python CLI
+
+原有的 Windows 和 Python 工具基于 `yt-dlp`，会把 `x.com` 链接转换成 `twitter.com`，并处理 Markdown 中的下划线转义。
+
+### 安装
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -15,7 +31,7 @@ python -m pip install -r requirements.txt
 ## 使用命令行下载
 
 ```powershell
-python .\x_video_download_to_gif.py "https://x.com/example/status/1234567890123456789/video/1"
+python .\x_video_download_to_gif.py "POST_URL"
 ```
 
 下载结果默认保存在 `downloads` 目录。
@@ -47,19 +63,19 @@ release\x-video-download-to-gif-windows.zip
 如果链接需要登录态，优先从浏览器读取 cookies：
 
 ```powershell
-python .\x_video_download_to_gif.py "https://x.com/example/status/1234567890123456789/video/1" --cookies-from-browser chrome
+python .\x_video_download_to_gif.py "POST_URL" --cookies-from-browser chrome
 ```
 
 也可以换成：
 
 ```powershell
-python .\x_video_download_to_gif.py "https://x.com/example/status/1234567890123456789/video/1" --cookies-from-browser edge
+python .\x_video_download_to_gif.py "POST_URL" --cookies-from-browser edge
 ```
 
 如果你导出了 `cookies.txt`：
 
 ```powershell
-python .\x_video_download_to_gif.py "https://x.com/example/status/1234567890123456789/video/1" --cookies cookies.txt
+python .\x_video_download_to_gif.py "POST_URL" --cookies cookies.txt
 ```
 
 ## 常用参数

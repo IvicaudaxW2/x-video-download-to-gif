@@ -1,0 +1,199 @@
+/* Shared by the isolated content script, page bridge and extension pages. */
+(() => {
+  'use strict';
+  const MiB = 1024 * 1024;
+  const DEFAULTS = Object.freeze({format:'gif', width:480, fps:12, maxSeconds:30, imageEdge:0, sourceMiB:80, saveMode:'downloads'});
+  const message = (key,fallback) => globalThis.lpText?.(key) || fallback;
+  function postId(value) {
+    try {
+      const url = new URL(String(value));
+      if (url.protocol !== 'https:' || !['x.com','www.x.com','twitter.com','www.twitter.com'].includes(url.hostname)) return null;
+      return url.pathname.match(/^\/(?:[^/]+\/status|i\/web\/status)\/(\d+)(?:\/|$)/)?.[1] || null;
+    } catch { return null; }
+  }
+  function mediaURL(value) {
+    try {
+      const u = new URL(value);
+      if (u.protocol !== 'https:' || u.hostname !== 'video.twimg.com' || u.username || u.password || u.port) return null;
+      return /\.mp4$/i.test(u.pathname) ? u.href : null;
+    } catch { return null; }
+  }
+  function imageURL(value) {
+    try { const u=new URL(value); return u.protocol==='https:' && u.hostname==='pbs.twimg.com' && !u.username && !u.password && !u.port ? u.href : ''; }
+    catch { return ''; }
+  }
+  const IMAGE_EXTENSIONS = Object.freeze({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif','image/gif':'gif'});
+  function photoURL(value) {
+    const valid = imageURL(value);
+    if (!valid) return '';
+    const url = new URL(valid);
+    const match = url.pathname.match(/^\/media\/([\w-]+)(?:\.(jpe?g|png|webp|avif|gif))?(?::[\w-]+)?$/i);
+    if (!match) return '';
+    const format = match[2]?.toLowerCase() || url.searchParams.get('format')?.toLowerCase() || 'jpg';
+    const ext = format === 'jpeg' ? 'jpg' : format;
+    if (!Object.values(IMAGE_EXTENSIONS).includes(ext)) return '';
+    return `${url.origin}/media/${match[1]}?format=${ext}&name=orig`;
+  }
+  function imageExtension(mime) {
+    const type = mime?.split(';')[0].trim().toLowerCase();
+    return Object.hasOwn(IMAGE_EXTENSIONS,type) ? IMAGE_EXTENSIONS[type] : '';
+  }
+  function naturalFormat(item) { return item.type === 'photo' ? 'image' : item.type === 'animated_gif' ? 'gif' : 'mp4'; }
+  function dimension(value,min,max,fallback,allowOriginal=false) {
+    if (value === '' || value == null) return fallback;
+    const number = Number(value);
+    return (allowOriginal && number === 0) || (Number.isInteger(number) && number >= min && number <= max) ? number : fallback;
+  }
+  function settings(value={}) {
+    value ||= {};
+    return {format:value.format==='mp4'?'mp4':'gif',
+      width:dimension(value.width,128,1280,DEFAULTS.width,true),
+      fps:[8,10,12,15,20].includes(Number(value.fps))?Number(value.fps):DEFAULTS.fps,
+      imageEdge:dimension(value.imageEdge,256,4096,DEFAULTS.imageEdge,true),
+      sourceMiB:dimension(value.sourceMiB,1,256,DEFAULTS.sourceMiB),
+      saveMode:['folder','ask'].includes(value.saveMode)?value.saveMode:DEFAULTS.saveMode,
+      maxSeconds:30};
+  }
+  function cleanItem(item, index=0) {
+    const url=item?.type==='photo'?photoURL(item.url):mediaURL(item?.url);
+    if (!url) return null;
+    const id=String(item.id || index+1).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80) || String(index+1);
+    return {id,url,index:Number.isInteger(item.index)&&item.index>=1&&item.index<=20?item.index:index+1,
+      type:item.type==='photo'?'photo':item.type==='animated_gif'||new URL(url).pathname.includes('/tweet_video/')?'animated_gif':'video',
+      poster:imageURL(item.poster)||(item.type==='photo'?url:''), width:Math.max(0,Math.min(8192,Number(item.width)||0)),
+      height:Math.max(0,Math.min(8192,Number(item.height)||0)),
+      duration:Math.max(0,Math.min(86400,Number(item.duration)||0))};
+  }
+  function cleanPost(raw) {
+    if (!raw || !/^\d{1,25}$/.test(String(raw.id))) return null;
+    const items=(Array.isArray(raw.items)?raw.items:[]).slice(0,20).map(cleanItem).filter(Boolean);
+    const unique=[...new Map(items.map(item=>[item.url,item])).values()];
+    if (!unique.length) return null;
+    return {id:String(raw.id),author:String(raw.author||'x').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,30)||'x',
+      text:String(raw.text||'').slice(0,180),items:unique};
+  }
+  function collectPosts(payload) {
+    const found=new Map(), seen=new WeakSet(), stack=[payload]; let count=0;
+    while (stack.length && count++<50000) {
+      const node=stack.pop(); if (!node||typeof node!=='object'||seen.has(node)) continue;
+      seen.add(node);
+      if (Array.isArray(node)) { stack.push(...node.slice(0,3000)); continue; }
+      const legacy=node.legacy||node;
+      const media=legacy.extended_entities?.media||node.mediaDetails;
+      const id=node.rest_id||legacy.id_str||node.id_str;
+      if (id && Array.isArray(media)) {
+        const user=node.core?.user_results?.result;
+        const author=user?.legacy?.screen_name||user?.core?.screen_name||node.user?.screen_name||'x';
+        const items=media.map((m,index)=> {
+          if (!['animated_gif','video','photo'].includes(m.type)) return null;
+          // Respect explicit download-disabled markers when they are available.
+          if (m.allow_download===false || m.is_downloadable===false || m.video_info?.allow_download===false) return null;
+          const variants=(m.video_info?.variants||m.variants||[]).filter(v=>mediaURL(v.url))
+            .sort((a,b)=>(Number(b.bitrate||b.bit_rate)||0)-(Number(a.bitrate||a.bit_rate)||0));
+          const poster=m.media_url_https||m.media_url||m.preview_image_url;
+          return cleanItem({id:m.id_str||m.media_key||index+1,index:index+1,url:m.type==='photo'?poster:variants[0]?.url,type:m.type,
+            poster,
+            width:m.original_info?.width||m.sizes?.large?.w||m.width,
+            height:m.original_info?.height||m.sizes?.large?.h||m.height,
+            duration:(m.video_info?.duration_millis||m.duration_ms||0)/1000},index);
+        }).filter(Boolean);
+        const post=cleanPost({id,author,text:legacy.full_text||legacy.text||node.text,items});
+        if (post && (!found.has(post.id)||found.get(post.id).items.length<post.items.length)) found.set(post.id,post);
+      }
+      for (const value of Object.values(node)) if (value && typeof value==='object') stack.push(value);
+    }
+    return [...found.values()];
+  }
+  function clipPlan(duration, start, end, config) {
+    if (!Number.isFinite(duration)||duration<=0) throw new Error(message('clipDuration','Could not read the video duration.'));
+    const from=start==null||start===''?0:Number(start);
+    const to=end==null||end===''?duration:Number(end);
+    if (!Number.isFinite(from)||!Number.isFinite(to)||from<0||to>duration+0.08||to<=from) throw new Error(message('clipInvalid','Enter a valid start and end time.'));
+    if (to-from>config.maxSeconds+0.01) throw new Error(message('selectClip','Select a clip of up to 30 seconds.'));
+    if (Math.ceil((to-from)*config.fps)>600) throw new Error(message('tooManyFrames','Reduce the frame rate or use a shorter clip.'));
+    return {start:from,end:Math.min(to,duration),frames:Math.max(1,Math.ceil((to-from)*config.fps))};
+  }
+  function outputSize(width,height,limit) {
+    if (!width||!height) throw new Error(message('sourceDimensions','Could not read the source dimensions.'));
+    const factor=Math.min(1,(limit||1280)/width,1280/height);
+    return [Math.max(1,Math.round(width*factor)),Math.max(1,Math.round(height*factor))];
+  }
+  function imageSize(width,height,limit) {
+    const scale = Math.min(1,(limit || Infinity)/Math.max(width,height));
+    return [Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale))];
+  }
+  function filename(post,item,format) {
+    const ext = format === 'image' ? new URL(item.url).searchParams.get('format') : format === 'mp4' ? 'mp4' : 'gif';
+    return `LoopPerch/${post.author}_${post.id}_${item.index}.${ext}`;
+  }
+  function withExtension(filename,mime) {
+    const ext = imageExtension(mime);
+    return ext ? filename.replace(/\.[^.]+$/, `.${ext}`) : filename;
+  }
+  function urlPath(value) {
+    const valid = mediaURL(value) || photoURL(value) || imageURL(value);
+    return valid ? new URL(valid).pathname : null;
+  }
+  function selectContextItem(post, context) {
+    const items = context.type ? post.items.filter(item => item.type === context.type) : post.items;
+    for (const value of [context.mediaUrl, context.photo, context.poster]) {
+      const path = urlPath(value);
+      if (!path) continue;
+      const matches = items.filter(item => urlPath(item.url) === path || urlPath(item.poster) === path);
+      if (matches.length === 1) return matches[0];
+      // Video variants may have different paths, but share a media ID in the URL.
+      const mediaId = path.match(/^\/(?:ext_tw_video|amplify_video)(?:_thumb)?\/(\d+)\//)?.[1];
+      if (mediaId) {
+        const item = items.find(item => item.id === mediaId);
+        if (item) return item;
+      }
+    }
+    if (photoURL(context.photo)) return null;
+    if (context.index) return items.find(item => item.index === context.index) || null;
+    return post.items.length === 1 ? items[0] || null : null;
+  }
+  const api={DEFAULTS,MiB,postId,mediaURL,imageURL,photoURL,imageExtension,naturalFormat,settings,cleanItem,cleanPost,collectPosts,clipPlan,outputSize,imageSize,filename,withExtension,selectContextItem};
+  globalThis.XGifCore=Object.freeze(api);
+  if (typeof module!=='undefined') module.exports=api;
+})();
+
+/* Page world: pass only public media metadata, never cookies or request headers. */
+(() => {
+  'use strict';
+  if (window.__xgifCaptureInstalled) return;
+  window.__xgifCaptureInstalled=true;
+  const cache=new Map();
+  function publish(data) {
+    try {
+      for (const post of XGifCore.collectPosts(data)) {
+        cache.set(post.id,post);
+        if (cache.size>100) cache.delete(cache.keys().next().value);
+        window.postMessage({source:'xgif-media-v1',post},location.origin);
+      }
+    } catch { /* An unexpected X response must never break page playback. */ }
+  }
+  function eligible(value) {
+    try { const u=new URL(value,location.href); return u.origin===location.origin && /\/i\/api\/(?:graphql\/|2\/)/.test(u.pathname); }
+    catch { return false; }
+  }
+  const nativeFetch=window.fetch;
+  window.fetch=function(...args) {
+    const result=Reflect.apply(nativeFetch,this,args);
+    if (eligible(typeof args[0]==='string'||args[0] instanceof URL?args[0]:args[0]?.url)) {
+      result.then(response=> { if (response.ok) response.clone().json().then(publish).catch(()=>{}); }).catch(()=>{});
+    }
+    return result;
+  };
+  const nativeOpen=XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open=function(...args) {
+    if (eligible(args[1])) this.addEventListener('load',()=> {
+      try { publish(this.responseType==='json'?this.response:JSON.parse(this.responseText)); } catch {}
+    },{once:true});
+    return Reflect.apply(nativeOpen,this,args);
+  };
+  window.addEventListener('message',event=> {
+    if (event.source===window && event.origin===location.origin && event.data?.source==='xgif-replay-v1') {
+      for (const post of cache.values()) window.postMessage({source:'xgif-media-v1',post},location.origin);
+    }
+  });
+})();

@@ -1,0 +1,7 @@
+.xgif-status{position:fixed;inset:auto 20px 20px auto;z-index:2147483647;max-width:min(360px,calc(100vw - 40px));padding:12px 16px;border-radius:8px;background:#173750;color:#fff;box-shadow:0 3px 14px #0003;font:14px/1.45 system-ui,sans-serif;pointer-events:none}
+.xgif-site-actions{align-self:stretch;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.xgif-site-actions button{appearance:none;display:block;width:100%;min-height:42px;box-sizing:border-box;padding:10px 16px;border:0;background:transparent;color:inherit;font:inherit;text-align:start;white-space:nowrap;cursor:pointer}
+.xgif-site-actions button:hover,.xgif-site-actions button:focus-visible{background:color-mix(in srgb,currentColor 7%,transparent)}
+.xgif-site-actions button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.xgif-status button{display:block;margin-block-start:8px;padding:4px 8px;border:1px solid #ffffff80;border-radius:5px;background:transparent;color:inherit;font:inherit;cursor:pointer;pointer-events:auto}
+.xgif-status button:focus-visible{outline:2px solid currentColor;outline-offset:2px}

@@ -1,0 +1,101 @@
+const Core=XGifCore;
+const t=lpText;
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const contextFormat=['gif','mp4','auto'].includes(params.get('format')) ? params.get('format') : null;
+const contextItem=params.get('item');
+let currentPost=null,config=Core.DEFAULTS,sourceTab=Number(params.get('source'))||null,poll=null;
+if(params.has('panel'))document.body.className='panel';
+async function request(message) { const result=await chrome.runtime.sendMessage(message);if(!result?.ok)throw new Error(result?.error||t('connection'));return result; }
+function notice(text,error=false){$('notice').textContent=text;$('notice').classList.toggle('error',error);}
+function element(tag,className,text){const e=document.createElement(tag);if(className)e.className=className;if(text!==undefined)e.textContent=text;return e;}
+function seconds(value){return value?t('duration',Number(value.toFixed(2))):t('unknownTime');}
+function renderPost(post){
+  currentPost=post;$('post-heading').classList.remove('hidden');
+  const items=contextItem ? post.items.filter(item=>item.id===contextItem) : post.items;
+  $('save-all').classList.toggle('hidden',items.length<2);
+  $('post-title').textContent=t('mediaCount',items.length);$('media-list').replaceChildren();
+  for(const item of items){
+    const format=item.type==='photo'?'image':contextFormat==='auto'?Core.naturalFormat(item):config.format;
+    const row=element('article','media-row');row.dataset.itemId=item.id;
+    const preview=item.poster?element('img','preview'):element('div','preview',format.toUpperCase());
+    if(item.poster){preview.src=item.poster;preview.alt=t('mediaPreview',item.index);preview.referrerPolicy='no-referrer';}
+    const content=element('div');content.append(element('p','media-title',`${item.index}. ${t(item.type==='photo'?'image':item.type==='animated_gif'?'animation':'video')}`));
+    const details = [item.width&&item.height ? `${item.width}×${item.height}` : '', item.type==='photo' ? '' : seconds(item.duration)].filter(Boolean);
+    if(details.length)content.append(element('p','meta',details.join(' · ')));
+    if(format==='gif'){
+      const clip=element('div','clip');
+      const start=element('input');start.type='number';start.min=0;start.step='0.1';start.value='0';start.dataset.field='start';start.setAttribute('aria-label',t('start',item.index));
+      const end=element('input');end.type='number';end.min='0.1';end.step='0.1';end.placeholder=t('full');end.dataset.field='end';end.setAttribute('aria-label',t('end',item.index));
+      if(item.duration>30)end.value='15';
+      clip.append(start,element('span',null,t('to')),end,element('span','meta',t('seconds')));content.append(clip);
+    }
+    const action=element('div','media-action'),save=element('button','primary',t(format==='image'?'downloadImage':format==='mp4'?'downloadMp4':'downloadGif'));save.type='button';save.dataset.action='save';
+    save.addEventListener('click',()=>enqueue(item,row,save));action.append(save);content.append(action);
+    row.append(preview,content);$('media-list').append(row);
+  }
+  if (contextItem) notice(t(items.length?'selectClip':'chooseMissing'));
+  else notice(t('selectItem'));
+}
+async function enqueue(item,row,button){
+  button.disabled=true;
+  try{await request({type:'START_JOB',postId:currentPost.id,itemId:item.id,format:contextFormat,start:row.querySelector('[data-field="start"]')?.value,end:row.querySelector('[data-field="end"]')?.value});notice(t('queuedItem',item.index));await refreshJobs();}
+  catch(error){notice(error.message,true);}
+  finally{button.disabled=false;}
+}
+function renderJobs(jobs){
+  $('jobs-section').classList.toggle('hidden',!jobs.length);$('jobs').replaceChildren();
+  for(const job of [...jobs].reverse().slice(0,12)){
+    const row=element('div',`job ${job.status}`);row.dataset.jobId=job.id;
+    const top=element('div','job-top');top.append(element('span','job-title',`${t('mediaNumber',job.index)} · ${job.format==='image'?t('image'):job.format.toUpperCase()}`));
+    if(['queued','fetching','encoding','saving'].includes(job.status)){
+      const cancel=element('button','text-button',t('cancel'));cancel.addEventListener('click',()=>request({type:'CANCEL_JOB',id:job.id}).then(refreshJobs).catch(e=>notice(e.message,true)));top.append(cancel);
+    }
+    row.append(top,element('p','job-detail',job.detail||t('queued')));
+    if(job.settings){const settings=element('button','text-button',t('settings'));settings.addEventListener('click',()=>chrome.runtime.openOptionsPage());row.append(settings);}
+    const progress=element('div','progress'),bar=element('span');bar.style.width=`${job.status==='done'?100:job.progress||0}%`;progress.append(bar);row.append(progress);$('jobs').append(row);
+  }
+}
+async function refreshJobs(){try{const result=await request({type:'GET_STATE'});renderJobs(result.jobs);}catch(error){notice(error.message,true);}}
+async function waitForPost(id,tabId){
+  sourceTab=tabId;$('open-post').classList.remove('hidden');let attempts=0;
+  if(poll)clearInterval(poll);
+  poll=setInterval(async()=>{
+    try{
+      const result=await request({type:'GET_MEDIA',postId:id});
+      if(result.post){clearInterval(poll);poll=null;renderPost(result.post);$('open-post').classList.add('hidden');}
+      else if(++attempts>=25){clearInterval(poll);poll=null;notice(t('noMedia'),true);}
+    }catch(error){clearInterval(poll);poll=null;notice(error.message,true);}
+  },1000);
+}
+$('lookup').addEventListener('submit',async event=>{
+  event.preventDefault();const input=$('post-url').value.trim();if(!Core.postId(input)){notice(t('invalidLink'),true);return;}
+  $('read-post').disabled=true;
+  try{const result=await request({type:'LOCATE_POST',url:input});if(result.post)renderPost(result.post);else{notice(t('waitPost'));await waitForPost(result.postId,result.tabId);}}
+  catch(error){notice(error.message,true);}finally{$('read-post').disabled=false;}
+});
+$('settings').addEventListener('click',()=>chrome.runtime.openOptionsPage());
+$('expand').addEventListener('click',()=>{const query=new URLSearchParams(params);query.set('panel','1');if(currentPost)query.set('post',currentPost.id);if(sourceTab)query.set('source',sourceTab);chrome.tabs.create({url:chrome.runtime.getURL(`app.html?${query}`)});});
+$('open-post').addEventListener('click',()=>request({type:'OPEN_TAB',tabId:sourceTab}).catch(e=>notice(e.message,true)));
+$('save-all').addEventListener('click',async()=>{
+  if(!currentPost)return;$('save-all').disabled=true;
+  const clips=[...$('media-list').children].map(row=>({itemId:row.dataset.itemId,start:row.querySelector('[data-field="start"]')?.value,end:row.querySelector('[data-field="end"]')?.value}));
+  try{const result=await request({type:'START_BATCH',postId:currentPost.id,format:contextFormat,clips});const failed=result.results.filter(item=>!item.ok);notice(failed.length?failed.map(item=>t('itemError',item.index,item.error)).join(' '):t('queuedCount',result.results.length),Boolean(failed.length));await refreshJobs();}
+  catch(error){notice(error.message,true);}finally{$('save-all').disabled=false;}
+});
+$('clear-jobs').addEventListener('click',()=>request({type:'CLEAR_JOBS'}).then(refreshJobs).catch(e=>notice(e.message,true)));
+chrome.storage.onChanged.addListener(async(changes,area)=>{
+  if(area==='session'&&changes.jobs)renderJobs(changes.jobs.newValue||[]);
+  if(area==='local'&&changes.settings){config=withContextFormat(changes.settings.newValue);updateMode();if(currentPost)renderPost(currentPost);}
+});
+function withContextFormat(settings){const config=Core.settings(settings);return contextFormat?{...config,format:contextFormat}:config;}
+function updateMode(){$('mode').textContent=config.format==='auto'?t('byType'):config.format==='gif'?t('gifMode',config.width?`${config.width} px`:t('originalGif'),config.fps):t('mp4Mode');}
+(async()=>{
+  try{
+    notice(t('initialNotice'));
+    const result=await request({type:'GET_STATE'});config=withContextFormat(result.settings);updateMode();renderJobs(result.jobs);
+    let id=params.get('post');
+    if(!id){const [tab]=await chrome.tabs.query({active:true,currentWindow:true});id=Core.postId(tab?.url);sourceTab=tab?.id;}
+    if(id){$('post-url').value=`https://x.com/i/status/${id}`;const data=await request({type:'GET_MEDIA',postId:id});if(data.post)renderPost(data.post);else{notice(t('waitPost'));waitForPost(id,sourceTab);}}
+  }catch(error){notice(error.message,true);}
+})();

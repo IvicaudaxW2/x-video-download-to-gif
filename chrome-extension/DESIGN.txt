@@ -1,0 +1,16 @@
+Subject: convert X video to GIF from its right-click menu.
+Icon: the original paper bird in bright yellow (#FFE865) on a blue tile (#1E65F5).
+      The body uses a GIF cutout at 32 px and above, with a wing fold at 16 px.
+Palette: paper #F8FAFC, ink #20323F, pine #17423A, pale green #E8F2ED,
+        border #D3E2DA.
+Type: Segoe UI and Microsoft YaHei, 22px heading, 14px body, 12px metadata.
+Layout: X retains control of its original media menus. A small group below the
+        original options inherits the menu's typography and text color. Chrome
+        menu commands handle media on surfaces with no X menu. The toolbar panel
+        shows progress, provides clip selection and resolves ambiguous targets.
+        A single link field, then a vertical media strip:
+        [thumbnail] [media number, dimensions, time range] [save GIF].
+        Conversion progress stays next to its job. MP4 mode belongs in Settings.
+Distinctive element: framed media previews, numbered by position in the post.
+Critique: no generic dashboard metrics or repeated sales cards; the media is
+the information. A full extension page and compact popup share the same UI.

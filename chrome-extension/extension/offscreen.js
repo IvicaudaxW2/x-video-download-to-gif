@@ -1,0 +1,151 @@
+const Core=XGifCore;
+const t=lpText;
+const queue=[], cancelled=new Set(), blobs=new Map();
+let running=false,active=null;
+const notify=message=>chrome.runtime.sendMessage(message).catch(()=>null);
+function abortError() { return new DOMException(t('canceled'),'AbortError'); }
+function check(id) { if (cancelled.has(id)) throw abortError(); }
+function progress(job,status,percent,detail) { return notify({type:'JOB_PROGRESS',id:job.id,status,progress:percent,detail}); }
+function adjustable(message) { return Object.assign(new Error(message),{settings:true}); }
+function sourceTooLarge(size,job,image) {
+  const mib = (size/Core.MiB).toFixed(1);
+  return size > 256*Core.MiB ? new Error(t('sourceHardLimit',mib))
+    : adjustable(t(image?'sizeImage':'sizeVideo',mib,job.config.sourceMiB));
+}
+async function fetchMedia(job,signal) {
+  const image = job.config.format === 'image';
+  const validate = image ? Core.photoURL : Core.mediaURL;
+  const url=validate(job.item.url); if (!url) throw new Error(t('invalidMedia'));
+  const response=await fetch(url,{credentials:'omit',signal,redirect:'follow'});
+  if (!response.ok) throw new Error(t('fetchError',response.status));
+  if (!validate(response.url)) throw new Error(t('invalidMedia'));
+  const mime = image ? response.headers.get('content-type') : 'video/mp4';
+  if (image && !Core.imageExtension(mime)) throw new Error(t('invalidMedia'));
+  const total=Number(response.headers.get('content-length'))||0;
+  const limit=job.config.sourceMiB * Core.MiB;
+  if (total>limit) {
+    await response.body?.cancel().catch(() => {});
+    throw sourceTooLarge(total,job,image);
+  }
+  const reader=response.body.getReader(),parts=[]; let received=0,last=0;
+  try {
+    while(true) {
+      check(job.id);const {done,value}=await reader.read();if(done)break;
+      received+=value.byteLength;
+      if(received>limit) {
+        await reader.cancel().catch(() => {});
+        throw sourceTooLarge(received,job,image);
+      }
+      parts.push(value);
+      if(Date.now()-last>400) {last=Date.now();await progress(job,'fetching',total?received/total*100:0,t('readingSize',(received/Core.MiB).toFixed(1)));}
+    }
+  } finally { reader.releaseLock(); }
+  return new Blob(parts,{type:mime});
+}
+async function resizeImage(blob,limit) {
+  if (!limit || blob.type==='image/gif') return blob;
+  const bitmap = await createImageBitmap(blob).catch(() => { throw new Error(t('decode')); });
+  try {
+    if (Math.max(bitmap.width,bitmap.height) <= limit) return blob;
+    const [width,height] = Core.imageSize(bitmap.width,bitmap.height,limit);
+    const canvas = new OffscreenCanvas(width,height);
+    canvas.getContext('2d').drawImage(bitmap,0,0,width,height);
+    return await canvas.convertToBlob({type:blob.type,quality:0.92});
+  } finally { bitmap.close(); }
+}
+function waitEvent(target,success,error,signal,timeout=20000) {
+  return new Promise((resolve,reject)=> {
+    const timer=setTimeout(()=>finish(adjustable(t('timeout'))),timeout);
+    function finish(reason) {clearTimeout(timer);target.removeEventListener(success,ok);target.removeEventListener(error,fail);signal?.removeEventListener('abort',aborted);reason?reject(reason):resolve();}
+    function ok(){finish();} function fail(){finish(new Error(t('decode')));}function aborted(){finish(abortError());}
+    target.addEventListener(success,ok,{once:true});target.addEventListener(error,fail,{once:true});signal?.addEventListener('abort',aborted,{once:true});
+    if(signal?.aborted)aborted();
+  });
+}
+function workerCall(worker,data,transfer,signal) {
+  return new Promise((resolve,reject)=> {
+    const timer=setTimeout(()=>finish(adjustable(t('timeout'))),30000);
+    function finish(error,result){clearTimeout(timer);worker.removeEventListener('message',message);worker.removeEventListener('error',failed);signal.removeEventListener('abort',aborted);error?reject(error):resolve(result);}
+    function message(event){event.data.type==='ERROR'?finish(new Error(event.data.error)):finish(null,event.data);}
+    function failed(event){finish(new Error(event.message||t('decode')));}function aborted(){finish(abortError());}
+    worker.addEventListener('message',message);worker.addEventListener('error',failed,{once:true});signal.addEventListener('abort',aborted,{once:true});
+    if(signal.aborted)aborted();else worker.postMessage(data,transfer||[]);
+  });
+}
+async function encode(job,blob,signal) {
+  const video=document.createElement('video');video.muted=true;video.preload='auto';video.playsInline=true;
+  const source=URL.createObjectURL(blob),worker=new Worker(chrome.runtime.getURL('encoder-worker.js'),{type:'module'});
+  document.body.append(video);
+  try {
+    const loaded=waitEvent(video,'loadeddata','error',signal);video.src=source;video.load();await loaded;
+    const plan=Core.clipPlan(video.duration,job.start,job.end,job.config);
+    const [width,height]=Core.outputSize(video.videoWidth,video.videoHeight,job.config.width);
+    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+    const context=canvas.getContext('2d',{willReadFrequently:true});
+    await workerCall(worker,{type:'INIT'},[],signal);
+    const started=Date.now();
+    for(let frame=0;frame<plan.frames;frame++) {
+      check(job.id);
+      if(Date.now()-started>240000)throw adjustable(t('timeout'));
+      const time=Math.min(plan.start+frame/job.config.fps,Math.max(0,video.duration-0.001));
+      if(Math.abs(video.currentTime-time)>0.0001||video.readyState<2) {
+        const seeked=waitEvent(video,'seeked','error',signal);video.currentTime=time;await seeked;
+      }
+      context.drawImage(video,0,0,width,height);
+      const pixels=context.getImageData(0,0,width,height).data;
+      const delay=(Math.min(plan.end,plan.start+(frame+1)/job.config.fps)-(plan.start+frame/job.config.fps))*1000;
+      await workerCall(worker,{type:'FRAME',width,height,delay,pixels:pixels.buffer},[pixels.buffer],signal);
+      if(frame%3===0||frame===plan.frames-1) await progress(job,'encoding',(frame+1)/plan.frames*100,t('downloadingGif'));
+    }
+    const result=await workerCall(worker,{type:'FINISH'},[],signal);
+    if(result.bytes.byteLength>100*Core.MiB)throw adjustable(t('overOutput'));
+    return new Blob([result.bytes],{type:'image/gif'});
+  } finally {worker.terminate();video.removeAttribute('src');video.load();video.remove();URL.revokeObjectURL(source);}
+}
+async function runQueue() {
+  if(running)return;running=true;
+  try {
+    while(queue.length) {
+      const job=queue.shift();if(cancelled.has(job.id)){cancelled.delete(job.id);continue;}
+      const controller=new AbortController();active={id:job.id,controller};
+      let deadline=setTimeout(()=>controller.abort(),90000);
+      try {
+        await lpSetLocale(job.locale);
+        const folder = job.config.saveMode==='folder' ? await LoopFolder.get() : null;
+        if (job.config.saveMode==='folder' && !(await LoopFolder.permitted(folder))) throw adjustable(t('folderAccess'));
+        await progress(job,'fetching',0,t('readingMedia'));
+        const original=await fetchMedia(job,controller.signal);clearTimeout(deadline);
+        deadline=setTimeout(()=>controller.abort(),300000);
+        check(job.id);
+        let output=original;
+        if (job.config.format==='gif') output=await encode(job,original,controller.signal);
+        if (job.config.format==='image') output=await resizeImage(original,job.config.imageEdge);
+        check(job.id);
+        if (folder) {
+          await progress(job,'saving',100,t('saving'));
+          const base = job.filename.split('/').at(-1);
+          const filename = job.config.format==='image' ? Core.withExtension(base,output.type) : base;
+          const name = await LoopFolder.write(folder,filename,output,controller.signal).catch(error => {
+            if (controller.signal.aborted) throw error;
+            throw adjustable(t('folderFailure'));
+          });
+          await notify({type:'JOB_FILE_SAVED',id:job.id,filename:name,bytes:output.size});
+          continue;
+        }
+        check(job.id);const url=URL.createObjectURL(output);blobs.set(job.id,url);
+        const ack=await chrome.runtime.sendMessage({type:'JOB_READY',id:job.id,url,bytes:output.size,mime:output.type});
+        if(!ack?.ok)throw new Error(ack?.error||t('interrupted'));
+      } catch(error) {
+        const url=blobs.get(job.id);if(url){URL.revokeObjectURL(url);blobs.delete(job.id);}
+        await notify({type:'JOB_ERROR',id:job.id,error:cancelled.has(job.id)?t('canceled'):error.name==='AbortError'?t('timeout'):error.message,settings:!!error.settings,cancelled:cancelled.has(job.id)});
+      } finally {clearTimeout(deadline);cancelled.delete(job.id);active=null;}
+    }
+  } finally {running=false;}
+}
+chrome.runtime.onMessage.addListener((message,sender,respond)=> {
+  if(message?.target!=='offscreen'||sender.id!==chrome.runtime.id)return false;
+  if(message.type==='ENQUEUE'){queue.push(message.job);respond({ok:true});runQueue();return false;}
+  if(message.type==='CANCEL'){cancelled.add(message.id);if(active?.id===message.id)active.controller.abort();}
+  if(message.type==='RELEASE'){const url=blobs.get(message.id);if(url)URL.revokeObjectURL(url);blobs.delete(message.id);}
+  respond({ok:true});return false;
+});

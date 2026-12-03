@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoopPerch</title><link rel="stylesheet" href="ui.css"><script src="i18n.js"></script><script src="core.js"></script><script src="app.js" defer></script></head>
+<body class="popup"><main>
+  <header class="app-header"><div><h1>LoopPerch</h1><p data-i18n="panelIntro"></p></div><button id="settings" class="icon-button" data-i18n-label="settings" data-i18n-title="settings">⚙</button></header>
+  <form id="lookup" class="lookup"><label for="post-url" data-i18n="postUrl"></label><div class="input-row"><input id="post-url" type="url" required autocomplete="off"><button type="submit" id="read-post" class="primary" data-i18n="read"></button></div></form>
+  <div class="summary"><span id="mode"></span><button id="expand" class="text-button" data-i18n="openPanel"></button></div>
+  <p id="notice" class="notice" role="status" aria-live="polite"></p>
+  <button id="open-post" class="secondary hidden" data-i18n="openPost"></button>
+  <section id="media-section" data-i18n-label="selectItem"><div id="post-heading" class="section-heading hidden"><h2 id="post-title"></h2><button id="save-all" class="text-button" data-i18n="saveAll"></button></div><div id="media-list"></div></section>
+  <section id="jobs-section" class="jobs hidden" data-i18n-label="progress"><div class="section-heading"><h2 data-i18n="progress"></h2><button id="clear-jobs" class="text-button" data-i18n="clearFinished"></button></div><div id="jobs"></div></section>
+  <footer><span data-i18n="localOnly"></span> <a href="privacy.html" target="_blank" data-i18n="privacy"></a></footer>
+</main></body></html>

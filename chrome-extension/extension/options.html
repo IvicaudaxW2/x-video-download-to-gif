@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoopPerch</title><link rel="stylesheet" href="ui.css">
+<script src="i18n.js"></script><script src="core.js"></script><script src="folder.js"></script><script src="options.js" defer></script>
+</head><body class="options"><main>
+<a class="back" href="app.html?panel=1" data-i18n="back"></a>
+<h1 data-i18n="settings"></h1>
+<form id="settings-form">
+  <section class="settings-block">
+    <h2 data-i18n="location"></h2>
+    <select id="save-mode" data-i18n-label="location">
+      <option value="downloads" data-i18n="chromeFolder"></option>
+      <option value="folder" data-i18n="chosenFolder"></option>
+      <option value="ask" data-i18n="askFolder"></option>
+    </select>
+    <div id="folder-controls" class="hidden">
+      <p id="folder-name" class="help"></p>
+      <button id="choose-folder" type="button" class="text-button" data-i18n="chooseFolder"></button>
+      <button id="restore-folder" type="button" class="text-button hidden" data-i18n="restoreFolder"></button>
+      <p class="help" data-i18n="folderHelp"></p>
+    </div>
+  </section>
+  <section class="settings-block">
+    <h2 data-i18n="limits"></h2>
+    <label><span data-i18n="sourceLimit"></span> <input id="source-mib" type="number" min="1" max="256" step="1" required></label>
+    <p class="help" data-i18n="limitsHint"></p>
+  </section>
+  <section class="settings-block">
+    <h2 data-i18n="imageOptions"></h2>
+    <label><span data-i18n="imageEdge"></span> <input id="image-edge" type="number" min="0" max="4096" step="1" required></label>
+    <p class="help" data-i18n="imageHint"></p>
+  </section>
+  <section class="settings-block">
+    <h2 data-i18n="gifOptions"></h2>
+    <div class="settings-grid">
+      <label><span data-i18n="gifWidth"></span><input id="width" type="number" min="0" max="1280" step="1" required></label>
+      <label><span data-i18n="fps"></span><select id="fps"><option>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></label>
+    </div>
+    <p class="help" data-i18n="gifHint"></p>
+  </section>
+  <section class="settings-block">
+    <h2 data-i18n="defaultFormat"></h2>
+    <label class="radio-option"><input type="radio" name="format" value="gif" checked><span>GIF</span></label>
+    <label class="radio-option"><input type="radio" name="format" value="mp4"><span>MP4</span></label>
+  </section>
+  <button type="submit" class="primary" data-i18n="saveSettings"></button>
+  <span id="saved" class="saved" role="status" aria-live="polite"></span>
+</form>
+<footer><a href="privacy.html" data-i18n="privacy"></a></footer>
+</main></body></html>

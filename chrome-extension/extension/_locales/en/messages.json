@@ -1,0 +1,335 @@
+{
+  "extName": {
+    "message": "LoopPerch"
+  },
+  "extDescription": {
+    "message": "Right-click an X video to turn it into a GIF in Chrome. Save GIFs, MP4s, and images to a folder you choose."
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "back": {
+    "message": "Back to downloads"
+  },
+  "privacy": {
+    "message": "Privacy policy"
+  },
+  "panelIntro": {
+    "message": "Turn an X video into a GIF with a right-click."
+  },
+  "postUrl": {
+    "message": "X post link"
+  },
+  "read": {
+    "message": "Load"
+  },
+  "openPanel": {
+    "message": "Open in a tab"
+  },
+  "openPost": {
+    "message": "Open X post"
+  },
+  "initialNotice": {
+    "message": "Right-click media on X, or paste a post link here."
+  },
+  "saveAll": {
+    "message": "Download all"
+  },
+  "progress": {
+    "message": "Downloads"
+  },
+  "clearFinished": {
+    "message": "Clear finished"
+  },
+  "localOnly": {
+    "message": "Media is processed on this device."
+  },
+  "defaultFormat": {
+    "message": "Panel default"
+  },
+  "gifOptions": {
+    "message": "GIF size and frame rate"
+  },
+  "gifWidth": {
+    "message": "Maximum width (px)"
+  },
+  "fps": {
+    "message": "Frame rate (fps)"
+  },
+  "gifHint": {
+    "message": "Width 128–1280 px. Enter 0 to keep the source size up to 1280 px. Shorter clips and lower frame rates make smaller GIFs."
+  },
+  "imageOptions": {
+    "message": "Image size"
+  },
+  "imageEdge": {
+    "message": "Maximum long edge (px)"
+  },
+  "imageHint": {
+    "message": "Enter 0 to download the original. Enter 256–4096 to resize larger images."
+  },
+  "limits": {
+    "message": "File size limit"
+  },
+  "sourceLimit": {
+    "message": "Maximum source file (MiB)"
+  },
+  "limitsHint": {
+    "message": "Applies to each video and image. Raise it only if you want to download a larger file. GIF outputs can be up to 100 MiB."
+  },
+  "location": {
+    "message": "Download location"
+  },
+  "chromeFolder": {
+    "message": "Chrome downloads"
+  },
+  "chosenFolder": {
+    "message": "Selected folder"
+  },
+  "askFolder": {
+    "message": "Ask where to save each file"
+  },
+  "chooseFolder": {
+    "message": "Choose folder…"
+  },
+  "noneFolder": {
+    "message": "No folder selected."
+  },
+  "folderHelp": {
+    "message": "Chrome may ask you to restore access after a restart."
+  },
+  "restoreFolder": {
+    "message": "Restore access"
+  },
+  "folderAccess": {
+    "message": "Choose a download folder or restore access in Settings."
+  },
+  "folderFailure": {
+    "message": "Could not write to the selected folder. Check access and free space in that folder."
+  },
+  "saveSettings": {
+    "message": "Save settings"
+  },
+  "saved": {
+    "message": "Saved"
+  },
+  "invalidSettings": {
+    "message": "Check the limits shown beside the settings fields."
+  },
+  "gif": {
+    "message": "GIF"
+  },
+  "mp4": {
+    "message": "MP4"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "animation": {
+    "message": "GIF"
+  },
+  "image": {
+    "message": "Image"
+  },
+  "downloadMedia": {
+    "message": "Download media"
+  },
+  "downloadMp4": {
+    "message": "Download MP4"
+  },
+  "downloadGif": {
+    "message": "Download GIF"
+  },
+  "downloadImage": {
+    "message": "Download image"
+  },
+  "downloadAll": {
+    "message": "Download all post media"
+  },
+  "convertGif": {
+    "message": "Convert to GIF"
+  },
+  "extensionActions": {
+    "message": "LoopPerch downloads"
+  },
+  "downloadingMp4": {
+    "message": "Downloading MP4…"
+  },
+  "downloadingGif": {
+    "message": "Downloading GIF…"
+  },
+  "downloadingImage": {
+    "message": "Downloading image…"
+  },
+  "queued": {
+    "message": "Queued"
+  },
+  "queuedCount": {
+    "message": "Queued $1 item(s)."
+  },
+  "queuedItem": {
+    "message": "Item $1 was added to the queue."
+  },
+  "itemError": {
+    "message": "Item $1: $2"
+  },
+  "readingMedia": {
+    "message": "Reading media…"
+  },
+  "readingSize": {
+    "message": "Reading $1 MiB…"
+  },
+  "saving": {
+    "message": "Saving file…"
+  },
+  "finished": {
+    "message": "File saved"
+  },
+  "canceled": {
+    "message": "Canceled"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "sizeVideo": {
+    "message": "This video is $1 MiB. The limit is $2 MiB. Increase the file size limit in Settings, then retry."
+  },
+  "sizeImage": {
+    "message": "This image is $1 MiB. The limit is $2 MiB. Increase the file size limit in Settings, then retry."
+  },
+  "sizeUnknown": {
+    "message": "This $1 exceeds the $2 MiB limit. Increase the file size limit in Settings, then retry."
+  },
+  "sourceHardLimit": {
+    "message": "This file is $1 MiB. LoopPerch can handle source files up to 256 MiB. Select a smaller source file and try again."
+  },
+  "overOutput": {
+    "message": "The GIF is larger than 100 MiB. Reduce its width or frame rate in Settings, or choose a shorter clip."
+  },
+  "invalidLink": {
+    "message": "Enter a valid X post link."
+  },
+  "refreshPage": {
+    "message": "Refresh the X page and try again."
+  },
+  "awaitMedia": {
+    "message": "Media is still loading. Refresh the post and try again once it is visible."
+  },
+  "contextNeeded": {
+    "message": "Right-click media in an X post."
+  },
+  "waitPost": {
+    "message": "Waiting for media. Open the post in X and sign in if prompted."
+  },
+  "noMedia": {
+    "message": "No media found. Open the post in X, wait for it to load, then try again."
+  },
+  "mediaCount": {
+    "message": "Media · $1"
+  },
+  "mediaNumber": {
+    "message": "Item $1"
+  },
+  "mediaPreview": {
+    "message": "Preview for item $1"
+  },
+  "duration": {
+    "message": "$1 s"
+  },
+  "unknownTime": {
+    "message": "Duration unavailable"
+  },
+  "to": {
+    "message": "to"
+  },
+  "seconds": {
+    "message": "sec"
+  },
+  "start": {
+    "message": "Start time for item $1"
+  },
+  "end": {
+    "message": "End time for item $1"
+  },
+  "full": {
+    "message": "End of video"
+  },
+  "selectItem": {
+    "message": "Select media to download."
+  },
+  "selectClip": {
+    "message": "Select a clip of up to 30 seconds."
+  },
+  "chooseMissing": {
+    "message": "Media is unavailable. Refresh the post and try again."
+  },
+  "byType": {
+    "message": "Format follows media type"
+  },
+  "gifMode": {
+    "message": "GIF · $1 · $2 fps"
+  },
+  "originalGif": {
+    "message": "Original size up to 1280 px"
+  },
+  "mp4Mode": {
+    "message": "MP4 · Full video"
+  },
+  "connection": {
+    "message": "Could not connect to LoopPerch. Reopen the extension and try again."
+  },
+  "queueLimit": {
+    "message": "Too many pending downloads. Try again after some finish."
+  },
+  "duplicate": {
+    "message": "This file is already in the queue."
+  },
+  "fetchError": {
+    "message": "Media request failed ($1). Refresh the X post and try again."
+  },
+  "invalidMedia": {
+    "message": "The media address or file type is unsupported."
+  },
+  "timeout": {
+    "message": "The download timed out. Try a smaller file or a shorter clip."
+  },
+  "decode": {
+    "message": "Chrome could not decode this file. Try downloading the original format."
+  },
+  "interrupted": {
+    "message": "Chrome interrupted the download. Try again."
+  },
+  "restart": {
+    "message": "Chrome restarted. Start the download again."
+  },
+  "clipInvalid": {
+    "message": "Enter a valid start and end time within the video duration."
+  },
+  "clipDuration": {
+    "message": "Could not read the video duration. Play it in X and try again."
+  },
+  "tooManyFrames": {
+    "message": "Reduce the frame rate or use a shorter clip."
+  },
+  "sourceDimensions": {
+    "message": "Chrome could not read the source dimensions."
+  },
+  "privacyWhat": {
+    "message": "LoopPerch reads media details from the X pages you open. It requests selected media from X and processes GIFs and image resizing locally."
+  },
+  "privacyAccount": {
+    "message": "LoopPerch does not request your password or read your cookies. X uses your existing browser session when needed."
+  },
+  "privacyTransfer": {
+    "message": "No analytics, ads, or transfers of post links or media to third-party processors."
+  },
+  "privacyStorage": {
+    "message": "Preferences and any folder authorization stay in your browser. Media details and queue status are held for the browser session. Downloads are saved on your device."
+  },
+  "privacyPermissions": {
+    "message": "Permissions allow LoopPerch to add X menu items, retrieve X media, run local processing, and save files. A custom folder requires your approval in Chrome's folder picker."
+  },
+  "privacyIndependent": {
+    "message": "LoopPerch is an independent extension and is not affiliated with X Corp."
+  }
+}
