@@ -119,3 +119,7 @@ python .\x_video_download_to_gif.py "URL1" "URL2" "URL3"
 ## 说明
 
 公开视频通常可以直接下载；受限、年龄限制、私密账号或地区限制的视频，需要提供能访问该视频的账号 cookies。
+
+## 社区友链
+
+[LINUX DO](https://linux.do/)
