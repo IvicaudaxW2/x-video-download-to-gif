@@ -210,10 +210,10 @@
     "message": "请粘贴有效的 X 帖子链接。"
   },
   "refreshPage": {
-    "message": "请刷新 X 页面后重试。"
+    "message": "LoopPerch 与当前 X 页面失去连接，请刷新页面后重试。"
   },
   "awaitMedia": {
-    "message": "媒体尚未载入。请刷新帖子，等媒体显示后重试。"
+    "message": "请点进帖子进行下载。"
   },
   "contextNeeded": {
     "message": "请在 X 帖子的媒体上点右键。"

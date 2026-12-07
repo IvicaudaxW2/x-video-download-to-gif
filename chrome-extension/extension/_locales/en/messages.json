@@ -210,10 +210,10 @@
     "message": "Enter a valid X post link."
   },
   "refreshPage": {
-    "message": "Refresh the X page and try again."
+    "message": "LoopPerch lost its connection to this X page. Refresh the page and try again."
   },
   "awaitMedia": {
-    "message": "Media is still loading. Refresh the post and try again once it is visible."
+    "message": "Please open the post to download the media."
   },
   "contextNeeded": {
     "message": "Right-click media in an X post."

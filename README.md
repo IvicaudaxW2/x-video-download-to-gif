@@ -6,7 +6,7 @@
 
 ## LoopPerch · Chrome 扩展
 
-[下载 LoopPerch 0.4.1](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.4.1) · [扩展源码和设置说明](chrome-extension/README.md)
+[下载 LoopPerch 0.4.2](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.4.2) · [扩展源码和设置说明](chrome-extension/README.md)
 
 | 视频右键菜单 | 批量保存结果 |
 | --- | --- |

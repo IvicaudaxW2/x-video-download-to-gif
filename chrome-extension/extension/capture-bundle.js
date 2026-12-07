@@ -134,7 +134,7 @@
     const valid = mediaURL(value) || photoURL(value) || imageURL(value);
     return valid ? new URL(valid).pathname : null;
   }
-  function selectContextItem(post, context) {
+  function selectContextItem(post, context, requireMatch = false) {
     const items = context.type ? post.items.filter(item => item.type === context.type) : post.items;
     for (const value of [context.mediaUrl, context.photo, context.poster]) {
       const path = urlPath(value);
@@ -150,7 +150,7 @@
     }
     if (photoURL(context.photo)) return null;
     if (context.index) return items.find(item => item.index === context.index) || null;
-    return post.items.length === 1 ? items[0] || null : null;
+    return !requireMatch && post.items.length === 1 ? items[0] || null : null;
   }
   const api={DEFAULTS,MiB,postId,mediaURL,imageURL,photoURL,imageExtension,naturalFormat,settings,cleanItem,cleanPost,collectPosts,clipPlan,outputSize,imageSize,filename,withExtension,selectContextItem};
   globalThis.XGifCore=Object.freeze(api);
@@ -193,6 +193,11 @@
   };
   window.addEventListener('message',event=> {
     if (event.source===window && event.origin===location.origin && event.data?.source==='xgif-replay-v1') {
+      if (event.data.postId) {
+        const post = cache.get(event.data.postId);
+        if (post) window.postMessage({source:'xgif-media-v1',post},location.origin);
+        return;
+      }
       for (const post of cache.values()) window.postMessage({source:'xgif-media-v1',post},location.origin);
     }
   });

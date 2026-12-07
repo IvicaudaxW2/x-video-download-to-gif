@@ -1,6 +1,6 @@
 {
   "name": "loopperch-extension",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "scripts": {
     "test": "node --test tests/core.test.cjs",

@@ -111,7 +111,7 @@
         group.remove();
         try {
           const result = await chrome.runtime.sendMessage({type:'CONTEXT_ACTION', command, context});
-          if (!result?.ok) showStatus(result?.error || t('refreshPage'));
+          if (!result?.ok) showStatus(result?.error || t('connection'));
         } catch { showStatus(t('refreshPage')); }
       });
       group.append(button);
@@ -156,6 +156,11 @@
       const current = clicked;
       clicked = null;
       respond(current?.pageUrl === location.href && Date.now() - current.at < 120000 ? current : null);
+    }
+    if (message.type === 'READ_POST_MEDIA') {
+      const post = posts.get(message.postId);
+      if (!post) window.postMessage({source:'xgif-replay-v1', postId:message.postId}, location.origin);
+      respond(post || null);
     }
     if (message.type === 'SHOW_CONTEXT_STATUS') {
       showStatus(String(message.text || '').slice(0, 300), message.settings === true);

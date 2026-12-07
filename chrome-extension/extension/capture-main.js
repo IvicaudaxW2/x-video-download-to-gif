@@ -34,6 +34,11 @@
   };
   window.addEventListener('message',event=> {
     if (event.source===window && event.origin===location.origin && event.data?.source==='xgif-replay-v1') {
+      if (event.data.postId) {
+        const post = cache.get(event.data.postId);
+        if (post) window.postMessage({source:'xgif-media-v1',post},location.origin);
+        return;
+      }
       for (const post of cache.values()) window.postMessage({source:'xgif-media-v1',post},location.origin);
     }
   });

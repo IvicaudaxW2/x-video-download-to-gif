@@ -210,10 +210,10 @@
     "message": "請貼上有效的 X 貼文連結。"
   },
   "refreshPage": {
-    "message": "請重新整理 X 頁面後再試。"
+    "message": "LoopPerch 與目前的 X 頁面中斷連線，請重新整理頁面後再試。"
   },
   "awaitMedia": {
-    "message": "媒體尚未載入。請重新整理貼文，等媒體顯示後再試。"
+    "message": "請點進貼文進行下載。"
   },
   "contextNeeded": {
     "message": "請在 X 貼文的媒體上按右鍵。"

@@ -8,11 +8,12 @@ const clip=path.join(out,'sample.mp4');
 const made=spawnSync(ffmpeg,['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=size=96x64:rate=8','-t','1.25','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',clip],{encoding:'utf8'});
 if(made.status!==0)throw new Error('Set FFMPEG_PATH to a working FFmpeg executable. '+made.stderr);
 const media=fs.readFileSync(clip),postId='1234567890123456789',videoPost='1234567890123456790',deniedPost='1234567890123456791',mixedPost='1234567890123456792',oversizePost='1234567890123456793';
+const delayedPost='1234567890123456794',detailOnlyPost='1234567890123456795';
 const photoFixture=spawnSync(ffmpeg,['-v','error','-f','lavfi','-i','testsrc2=size=640x360','-frames:v','1','-c:v','png','-f','image2pipe','-'],{encoding:null});
 if(photoFixture.status!==0)throw new Error('Could not generate test PNG. '+photoFixture.stderr);
 const original=photoFixture.stdout;
 const preview=fs.readFileSync(path.join(root,'extension/icons/32.png'));
-const typesFor = id => id===postId ? Array(4).fill('animated_gif') : id===mixedPost ? ['photo','video','animated_gif'] : id===oversizePost ? ['photo','video'] : ['video'];
+const typesFor = id => [postId,delayedPost].includes(id) ? Array(4).fill('animated_gif') : id===mixedPost ? ['photo','video','animated_gif'] : id===oversizePost ? ['photo','video'] : ['video'];
 const sampleName = (id,i) => id===deniedPost?'denied':id===oversizePost?`oversize${i}`:`example${i}`;
 const poster = (type,i,id) => `https://pbs.twimg.com/${type==='photo'?'media':type==='video'?'ext_tw_video_thumb':'tweet_video_thumb'}/${sampleName(id,i)}.${type==='photo'?'png':'jpg'}`;
 function fixture(id){return {data:{tweetResult:{result:{__typename:'Tweet',rest_id:id,core:{user_results:{result:{legacy:{screen_name:'example'}}}},legacy:{full_text:'Test media',extended_entities:{media:typesFor(id).map((type,i)=>({type,id_str:`item${i}`,original_info:{width:96,height:64},media_url_https:poster(type,i,id),video_info:{duration_millis:1250,variants:[{content_type:'video/mp4',bitrate:128000,url:`https://video.twimg.com/${type==='video'?'ext_tw_video':'tweet_video'}/${sampleName(id,i)}.mp4`}]}}))}}}}}};}
@@ -60,7 +61,7 @@ function decodeGif(filename,minFrames=10){
     await context.route('https://x.com/**',async route=>{
       const url=new URL(route.request().url());
       if(url.pathname.includes('/i/api/graphql/')){await route.fulfill({json:fixture(url.searchParams.get('post')||postId)});return;}
-      const current=url.pathname.match(/\/status\/(\d+)/)?.[1]||postId;
+      const current=url.pathname.match(/\/status\/(\d+)/)?.[1]||url.searchParams.get('post')||postId;
       const images = typesFor(current).map((type,i)=>`<div data-testid="${type==='photo'?'tweetPhoto':'videoPlayer'}" data-type="${type}"><img alt="Media ${i+1}" width="96" height="64" src="${poster(type,i,current)}?name=small"></div>`).join('');
       await route.fulfill({contentType:'text/html',body:`<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>X fixture</title>
         <style>#site-menu { border-radius: 12px; overflow: hidden; font: 700 14px system-ui; }
@@ -85,7 +86,8 @@ function decodeGif(filename,minFrames=10){
             }
             document.body.append(menu);
           }, true);
-          fetch('/i/api/graphql/test/TweetDetail?post=${current}').then(r=>r.json());
+          window.loadTestMedia = () => fetch('/i/api/graphql/test/TweetDetail?post=${current}').then(r=>r.json());
+          if (${url.pathname !== '/home'}) window.loadTestMedia();
         </script></body></html>`});
     });
     await context.route('https://video.twimg.com/**',route=>route.request().url().includes('denied')?route.fulfill({status:403,body:'expired'}):route.fulfill({contentType:'video/mp4',headers:{'access-control-allow-origin':'*','content-length':String(media.length)},body:media}));
@@ -229,6 +231,43 @@ function decodeGif(filename,minFrames=10){
     pass('oversize video and image errors show file size, configured limit, and a Settings action');
     await options.locator('#source-mib').fill('80');
     await options.getByRole('button',{name:'Save settings',exact:true}).click();
+
+    await worker.evaluate(()=>chrome.storage.session.set({jobs:[]}));
+    const timeline = await context.newPage();
+    await timeline.goto(`https://x.com/home?post=${delayedPost}`);
+    const secondGif = timeline.getByRole('img',{name:'Media 2',exact:true});
+    await menu(timeline,secondGif,'Download GIF');
+    await menu(timeline,secondGif,'Download GIF');
+    await timeline.evaluate(()=>window.loadTestMedia());
+    const [delayed] = await waitDownloads(0,1);
+    assert.deepEqual([delayed.postId,delayed.index,delayed.format],[delayedPost,2,'gif']);
+    assert.equal(new URL(timeline.url()).pathname,'/home');
+    pass('one pending action saves the right timeline GIF when metadata arrives');
+
+    await worker.evaluate(async id => {
+      const {posts} = await chrome.storage.session.get('posts');
+      delete posts[id];
+      await chrome.storage.session.set({posts});
+    }, delayedPost);
+    await menu(timeline,timeline.getByRole('img',{name:'Media 3',exact:true}),'Download GIF');
+    const [recovered] = await waitDownloads(1,1);
+    assert.deepEqual([recovered.postId,recovered.index,recovered.format],[delayedPost,3,'gif']);
+    pass('right-click recovers metadata from the current page after the session cache misses');
+
+    await timeline.goto(`https://x.com/home?post=${detailOnlyPost}`);
+    await menu(timeline,timeline.getByRole('img',{name:'Media 1',exact:true}),'Convert to GIF');
+    const status = timeline.locator('.xgif-status');
+    await status.getByText('Please open the post to download the media.',{exact:true}).waitFor();
+    assert.equal(await status.getByRole('button').count(),0);
+    assert.equal(new URL(timeline.url()).pathname,'/home');
+    await timeline.goto(`https://x.com/i/status/${detailOnlyPost}`);
+    await menu(timeline,timeline.getByRole('img',{name:'Media 1',exact:true}),'Convert to GIF');
+    const [continued] = await waitDownloads(2,1);
+    assert.deepEqual([continued.postId,continued.index,continued.format],[detailOnlyPost,1,'gif']);
+    const [continuedFile] = await worker.evaluate(id=>chrome.downloads.search({id}),continued.downloadId);
+    decodeGif(continuedFile.filename);
+    pass('timeline timeout shows text only and the original right-click works in post detail');
+
     await options.setViewportSize({width:1280,height:800});
     await options.evaluate(()=>window.scrollTo(0,0));
     await options.screenshot({path:path.join(out,'settings.png')});

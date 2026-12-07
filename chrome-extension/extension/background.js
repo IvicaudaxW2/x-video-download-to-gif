@@ -3,6 +3,7 @@ const Core=XGifCore;
 const t=lpText;
 const ACTIVE_STATES = new Set(['queued', 'fetching', 'encoding', 'saving']);
 const MENU = Object.freeze({save:'xgif-save', batch:'xgif-batch', gif:'xgif-convert', photo:'xgif-photo'});
+const pendingContextActions = new Set();
 let storageChain=Promise.resolve(), creatingOffscreen;
 function serial(work) { const result=storageChain.then(work,work); storageChain=result.catch(()=>{}); return result; }
 function extensionSender(sender) { return sender.url?.startsWith(chrome.runtime.getURL('')); }
@@ -23,6 +24,35 @@ async function ensureOffscreen() {
   await creatingOffscreen;
 }
 async function listMedia(id) { const data=await state(); return data.posts[id]||null; }
+
+function waitForPostMedia(postId, tabId, matches) {
+  return new Promise((resolve, reject) => {
+    function cleanup() {
+      clearTimeout(timer);
+      chrome.storage.onChanged.removeListener(onChanged);
+    }
+    function found(post) {
+      if (post?.id !== postId || !matches(post)) return;
+      cleanup();
+      resolve(post);
+    }
+    function onChanged(changes, area) {
+      if (area === 'session') found(changes.posts?.newValue?.[postId]);
+    }
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve(null);
+    }, 2000);
+    chrome.storage.onChanged.addListener(onChanged);
+    // Subscribe before checking the two caches, so metadata arriving between reads is visible.
+    listMedia(postId).then(found, error => {
+      cleanup();
+      reject(error);
+    });
+    chrome.tabs.sendMessage(tabId, {type:'READ_POST_MEDIA', postId}, {frameId:0})
+      .then(post => found(Core.cleanPost(post))).catch(() => {});
+  });
+}
 
 async function queueMedia(post, item, {format, start, end, tabId} = {}) {
   const {settings} = await chrome.storage.local.get('settings');
@@ -97,47 +127,67 @@ async function handleContextMenu(info, tab, context) {
   try { context ??= await chrome.tabs.sendMessage(tab.id, {type:'GET_CONTEXT'}, {frameId:info.frameId ?? 0}); }
   catch { /* A page opened before extension install may need a refresh. */ }
   const postId = Core.postId(info.linkUrl) || context?.postId || Core.postId(info.pageUrl || tab.url);
-  const wantsPhoto = info.menuItemId === MENU.photo;
-  const format = info.menuItemId === MENU.gif ? 'gif' : 'auto';
+  const command = info.menuItemId;
+  const wantsPhoto = command === MENU.photo;
   const photo = wantsPhoto && (Core.photoURL(info.srcUrl) || Core.photoURL(context?.photo));
-  let post = postId && await listMedia(postId);
   const click = context?.postId === postId ? context : {};
   const index = click.index || Number(info.linkUrl?.match(/\/photo\/(\d+)(?:[/?#]|$)/)?.[1]) || null;
-  let item = post && Core.selectContextItem(post, {
-    ...click, index,
+  const selection = {
+    index,
     type:wantsPhoto ? 'photo' : click.type,
     mediaUrl:Core.mediaURL(info.srcUrl) || click.mediaUrl,
     poster:Core.imageURL(info.srcUrl) || click.poster,
     photo:photo || click.photo,
-  });
-  if (photo && !item && info.menuItemId !== MENU.batch) {
-    item = Core.cleanItem({type:'photo', url:photo, index:index || 1, id:`photo-${index || 1}`});
+  };
+  const target = command === MENU.batch ? null : index || selection.mediaUrl || selection.photo || selection.poster;
+  const key = JSON.stringify([tab.id, postId, command, target]);
+  if (pendingContextActions.has(key)) return;
+  pendingContextActions.add(key);
+  try {
+    await downloadContextMedia(tab.id, postId, command, selection, photo);
+  } finally {
+    pendingContextActions.delete(key);
+  }
+}
+
+async function downloadContextMedia(tabId, postId, command, selection, photo) {
+  const format = command === MENU.gif ? 'gif' : 'auto';
+  const cached = postId && await listMedia(postId);
+  let post = cached;
+  if (!post && postId && !photo) {
+    post = await waitForPostMedia(postId, tabId, candidate =>
+      command === MENU.batch || Core.selectContextItem(candidate, selection, true));
+  }
+  let item = post && Core.selectContextItem(post, selection, !cached);
+  if (photo && !item) {
+    const index = selection.index || 1;
+    item = Core.cleanItem({type:'photo', url:photo, index, id:`photo-${index}`});
     post ||= Core.cleanPost({id:postId, items:[item]});
   }
   if (!post) {
     const guidance = t(postId ? 'awaitMedia' : 'contextNeeded');
-    if (!(await showOnPage(tab.id, guidance)) && postId) await openPicker(tab.id, postId, format);
+    if (!(await showOnPage(tabId, guidance)) && postId) await openPicker(tabId, postId, format);
     return;
   }
 
-  if (info.menuItemId === MENU.batch) {
+  if (command === MENU.batch) {
     const failures = [];
     let queued = 0;
     for (const item of post.items) {
-      try { await queueMedia(post, item, {format:'auto', tabId:tab.id}); queued++; }
+      try { await queueMedia(post, item, {format:'auto', tabId}); queued++; }
       catch (error) { failures.push(t('itemError',item.index,error.message)); }
     }
-    await showOnPage(tab.id, [t('queuedCount',queued), ...failures].join(' '));
+    await showOnPage(tabId, [t('queuedCount',queued), ...failures].join(' '));
     return;
   }
 
   const output = format === 'auto' && item ? Core.naturalFormat(item) : format;
   if (!item || (output === 'gif' && item.duration > Core.DEFAULTS.maxSeconds)) {
-    await openPicker(tab.id, postId, output, item?.id);
+    await openPicker(tabId, postId, output, item?.id);
     return;
   }
-  await queueMedia(post, item, {format:output, tabId:tab.id});
-  await showOnPage(tab.id,t(output==='gif'?'downloadingGif':output==='image'?'downloadingImage':'downloadingMp4'));
+  await queueMedia(post, item, {format:output, tabId});
+  await showOnPage(tabId,t(output==='gif'?'downloadingGif':output==='image'?'downloadingImage':'downloadingMp4'));
 }
 
 chrome.runtime.onInstalled.addListener(createMenus);
@@ -148,7 +198,7 @@ async function handle(message,sender) {
   const {type}=message;
   if (type === 'CONTEXT_ACTION') {
     if (!xSender(sender) || !/^\d{1,25}$/.test(message.context?.postId) || message.context.pageUrl !== sender.url) {
-      throw new Error(t('refreshPage'));
+      throw new Error(t('contextNeeded'));
     }
     await handleContextMenu({menuItemId:message.command, pageUrl:sender.url}, sender.tab, message.context);
     return {ok:true};

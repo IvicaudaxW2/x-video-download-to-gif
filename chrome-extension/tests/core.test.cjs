@@ -43,7 +43,10 @@ test('right-click matches the selected medium and does not guess on multi-media 
   assert.equal(Core.selectContextItem(post,{index:4}).index,4);
   assert.equal(Core.selectContextItem(post,{mediaUrl:post.items[1].url+'?tag=1',index:4}).index,2);
   assert.equal(Core.selectContextItem(post,{}),null);
-  assert.equal(Core.selectContextItem({...post,items:[post.items[2]]},{}).index,3);
+  const partial = {...post,items:[post.items[2]]};
+  assert.equal(Core.selectContextItem(partial,{}).index,3);
+  assert.equal(Core.selectContextItem(partial,{poster:post.items[1].poster},true),null);
+  assert.equal(Core.selectContextItem(partial,{},true),null);
 });
 
 test('mixed posts preserve order, image identity, and default file types',()=>{
