@@ -213,10 +213,7 @@
     "message": "LoopPerch 与当前 X 页面失去连接，请刷新页面后重试。"
   },
   "awaitMedia": {
-    "message": "请点进帖子进行下载。"
-  },
-  "contextNeeded": {
-    "message": "请在 X 帖子的媒体上点右键。"
+    "message": "网络波动，请刷新页面或点进帖子进行下载。"
   },
   "waitPost": {
     "message": "正在等待媒体。在 X 打开帖子，按提示登录。"

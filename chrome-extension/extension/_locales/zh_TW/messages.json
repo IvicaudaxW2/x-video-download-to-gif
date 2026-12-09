@@ -213,10 +213,7 @@
     "message": "LoopPerch 與目前的 X 頁面中斷連線，請重新整理頁面後再試。"
   },
   "awaitMedia": {
-    "message": "請點進貼文進行下載。"
-  },
-  "contextNeeded": {
-    "message": "請在 X 貼文的媒體上按右鍵。"
+    "message": "網路波動，請重新整理頁面或點進貼文進行下載。"
   },
   "waitPost": {
     "message": "正在等待媒體。請在 X 開啟貼文，並依提示登入。"

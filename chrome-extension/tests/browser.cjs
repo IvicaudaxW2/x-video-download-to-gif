@@ -255,9 +255,16 @@ function decodeGif(filename,minFrames=10){
     pass('right-click recovers metadata from the current page after the session cache misses');
 
     await timeline.goto(`https://x.com/home?post=${detailOnlyPost}`);
-    await menu(timeline,timeline.getByRole('img',{name:'Media 1',exact:true}),'Convert to GIF');
     const status = timeline.locator('.xgif-status');
-    await status.getByText('Please open the post to download the media.',{exact:true}).waitFor();
+    const unavailableMessage = 'Network issue. Refresh the page or open the post to download.';
+    const [timelineTab] = await worker.evaluate(url=>chrome.tabs.query({url}),timeline.url());
+    await worker.evaluate(tab=>handleContextMenu({menuItemId:'xgif-save',pageUrl:tab.url},tab,{}),timelineTab);
+    await status.getByText(unavailableMessage,{exact:true}).waitFor();
+    pass('right-click with no identifiable post shows the media-unavailable message');
+
+    await timeline.reload();
+    await menu(timeline,timeline.getByRole('img',{name:'Media 1',exact:true}),'Convert to GIF');
+    await status.getByText(unavailableMessage,{exact:true}).waitFor();
     assert.equal(await status.getByRole('button').count(),0);
     assert.equal(new URL(timeline.url()).pathname,'/home');
     await timeline.goto(`https://x.com/i/status/${detailOnlyPost}`);

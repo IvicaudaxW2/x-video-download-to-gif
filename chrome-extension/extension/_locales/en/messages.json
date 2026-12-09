@@ -213,10 +213,7 @@
     "message": "LoopPerch lost its connection to this X page. Refresh the page and try again."
   },
   "awaitMedia": {
-    "message": "Please open the post to download the media."
-  },
-  "contextNeeded": {
-    "message": "Right-click media in an X post."
+    "message": "Network issue. Refresh the page or open the post to download."
   },
   "waitPost": {
     "message": "Waiting for media. Open the post in X and sign in if prompted."

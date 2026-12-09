@@ -165,8 +165,7 @@ async function downloadContextMedia(tabId, postId, command, selection, photo) {
     post ||= Core.cleanPost({id:postId, items:[item]});
   }
   if (!post) {
-    const guidance = t(postId ? 'awaitMedia' : 'contextNeeded');
-    if (!(await showOnPage(tabId, guidance)) && postId) await openPicker(tabId, postId, format);
+    if (!(await showOnPage(tabId, t('awaitMedia'))) && postId) await openPicker(tabId, postId, format);
     return;
   }
 
@@ -198,7 +197,7 @@ async function handle(message,sender) {
   const {type}=message;
   if (type === 'CONTEXT_ACTION') {
     if (!xSender(sender) || !/^\d{1,25}$/.test(message.context?.postId) || message.context.pageUrl !== sender.url) {
-      throw new Error(t('contextNeeded'));
+      throw new Error(t('awaitMedia'));
     }
     await handleContextMenu({menuItemId:message.command, pageUrl:sender.url}, sender.tab, message.context);
     return {ok:true};
