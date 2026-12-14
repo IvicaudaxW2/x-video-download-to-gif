@@ -18,6 +18,10 @@
       return /\.mp4$/i.test(u.pathname) ? u.href : null;
     } catch { return null; }
   }
+  function nativeGifURL(value) {
+    const url = mediaURL(value);
+    return url?.startsWith('https://video.twimg.com/tweet_video/') ? url : null;
+  }
   function imageURL(value) {
     try { const u=new URL(value); return u.protocol==='https:' && u.hostname==='pbs.twimg.com' && !u.username && !u.password && !u.port ? u.href : ''; }
     catch { return ''; }
@@ -68,9 +72,15 @@
     if (!raw || !/^\d{1,25}$/.test(String(raw.id))) return null;
     const items=(Array.isArray(raw.items)?raw.items:[]).slice(0,20).map(cleanItem).filter(Boolean);
     const unique=[...new Map(items.map(item=>[item.url,item])).values()];
-    if (!unique.length) return null;
+    const downloadDisabled = raw.downloadDisabled === true;
+    if (!unique.length && !downloadDisabled) return null;
     return {id:String(raw.id),author:String(raw.author||'x').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,30)||'x',
-      text:String(raw.text||'').slice(0,180),items:unique};
+      text:String(raw.text||'').slice(0,180),items:unique,...(downloadDisabled ? {downloadDisabled} : {})};
+  }
+  function mergePost(previous, next) {
+    if (!previous || (next.downloadDisabled && !previous.downloadDisabled)) return next;
+    if (previous.downloadDisabled && !next.downloadDisabled) return previous;
+    return next.items.length >= previous.items.length ? next : previous;
   }
   function collectPosts(payload) {
     const found=new Map(), seen=new WeakSet(), stack=[payload]; let count=0;
@@ -79,15 +89,19 @@
       seen.add(node);
       if (Array.isArray(node)) { stack.push(...node.slice(0,3000)); continue; }
       const legacy=node.legacy||node;
-      const media=legacy.extended_entities?.media||node.mediaDetails;
+      const media=node.media_entities2||legacy.extended_entities?.media||node.mediaDetails||legacy.entities?.media||node.entities?.media;
       const id=node.rest_id||legacy.id_str||node.id_str;
       if (id && Array.isArray(media)) {
         const user=node.core?.user_results?.result;
         const author=user?.legacy?.screen_name||user?.core?.screen_name||node.user?.screen_name||'x';
+        let downloadDisabled = false;
         const items=media.map((m,index)=> {
-          if (!['animated_gif','video','photo'].includes(m.type)) return null;
-          // Respect explicit download-disabled markers when they are available.
-          if (m.allow_download===false || m.is_downloadable===false || m.video_info?.allow_download===false) return null;
+          if (!['animated_gif','video','photo'].includes(m?.type)) return null;
+          if (m.allow_download===false || m.allow_download_status?.allow_download===false ||
+              m.is_downloadable===false || m.video_info?.allow_download===false) {
+            downloadDisabled = true;
+            return null;
+          }
           const variants=(m.video_info?.variants||m.variants||[]).filter(v=>mediaURL(v.url))
             .sort((a,b)=>(Number(b.bitrate||b.bit_rate)||0)-(Number(a.bitrate||a.bit_rate)||0));
           const poster=m.media_url_https||m.media_url||m.preview_image_url;
@@ -97,8 +111,8 @@
             height:m.original_info?.height||m.sizes?.large?.h||m.height,
             duration:(m.video_info?.duration_millis||m.duration_ms||0)/1000},index);
         }).filter(Boolean);
-        const post=cleanPost({id,author,text:legacy.full_text||legacy.text||node.text,items});
-        if (post && (!found.has(post.id)||found.get(post.id).items.length<post.items.length)) found.set(post.id,post);
+        const post=cleanPost({id,author,text:legacy.full_text||legacy.text||node.text,items,downloadDisabled});
+        if (post) found.set(post.id,mergePost(found.get(post.id),post));
       }
       for (const value of Object.values(node)) if (value && typeof value==='object') stack.push(value);
     }
@@ -152,7 +166,7 @@
     if (context.index) return items.find(item => item.index === context.index) || null;
     return !requireMatch && post.items.length === 1 ? items[0] || null : null;
   }
-  const api={DEFAULTS,MiB,postId,mediaURL,imageURL,photoURL,imageExtension,naturalFormat,settings,cleanItem,cleanPost,collectPosts,clipPlan,outputSize,imageSize,filename,withExtension,selectContextItem};
+  const api={DEFAULTS,MiB,postId,mediaURL,nativeGifURL,imageURL,photoURL,imageExtension,naturalFormat,settings,cleanItem,cleanPost,mergePost,collectPosts,clipPlan,outputSize,imageSize,filename,withExtension,selectContextItem};
   globalThis.XGifCore=Object.freeze(api);
   if (typeof module!=='undefined') module.exports=api;
 })();
@@ -165,13 +179,36 @@
   const cache=new Map();
   function publish(data) {
     try {
-      for (const post of XGifCore.collectPosts(data)) {
+      for (const candidate of XGifCore.collectPosts(data)) {
+        const post = XGifCore.mergePost(cache.get(candidate.id),candidate);
         cache.set(post.id,post);
         if (cache.size>100) cache.delete(cache.keys().next().value);
         window.postMessage({source:'xgif-media-v1',post},location.origin);
       }
     } catch { /* An unexpected X response must never break page playback. */ }
   }
+  // X may send the first post in a self-removing inline data script, before any fetch runs.
+  const inspectedScripts = new WeakSet();
+  function readEmbedded(node) {
+    if (node.localName !== 'script' || node.hasAttribute('src') || inspectedScripts.has(node)) return;
+    const source = node.textContent;
+    if (!source) return;
+    inspectedScripts.add(node);
+    if (source.length > 8 * 1024 * 1024 || !source.includes('requestId') || !source.includes('\\"rest_id\\"')) return;
+    for (const [, literal] of source.matchAll(/\bvalue\s*:\s*("(?:[^"\\\r\n]|\\[^\r\n])*")/g)) {
+      if (!literal.includes('\\"media_entities2\\"') && !literal.includes('\\"media\\"') && !literal.includes('\\"mediaDetails\\"')) continue;
+      try { publish(JSON.parse(JSON.parse(literal))); } catch { /* An incomplete embedded response can be ignored. */ }
+    }
+  }
+  new MutationObserver(records => {
+    for (const record of records) {
+      readEmbedded(record.target);
+      for (const node of record.addedNodes) readEmbedded(node);
+      for (const node of record.removedNodes) readEmbedded(node);
+    }
+  }).observe(document, {childList:true, subtree:true});
+  document.querySelectorAll('script:not([src])').forEach(readEmbedded);
+
   function eligible(value) {
     try { const u=new URL(value,location.href); return u.origin===location.origin && /\/i\/api\/(?:graphql\/|2\/)/.test(u.pathname); }
     catch { return false; }

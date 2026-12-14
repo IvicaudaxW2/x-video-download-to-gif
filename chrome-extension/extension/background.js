@@ -23,7 +23,11 @@ async function ensureOffscreen() {
   if (!creatingOffscreen) creatingOffscreen=chrome.offscreen.createDocument({url:'offscreen.html',reasons:['BLOBS','WORKERS'],justification:'在本机解码短视频并编码 GIF，使关闭弹窗后转换仍能完成。'}).finally(()=>{creatingOffscreen=null;});
   await creatingOffscreen;
 }
-async function listMedia(id) { const data=await state(); return data.posts[id]||null; }
+async function storedPost(id) { const data=await state(); return data.posts[id]||null; }
+async function listMedia(id) {
+  const post = await storedPost(id);
+  return post?.items.length ? post : null;
+}
 
 function waitForPostMedia(postId, tabId, matches) {
   return new Promise((resolve, reject) => {
@@ -45,7 +49,7 @@ function waitForPostMedia(postId, tabId, matches) {
     }, 2000);
     chrome.storage.onChanged.addListener(onChanged);
     // Subscribe before checking the two caches, so metadata arriving between reads is visible.
-    listMedia(postId).then(found, error => {
+    storedPost(postId).then(found, error => {
       cleanup();
       reject(error);
     });
@@ -134,6 +138,7 @@ async function handleContextMenu(info, tab, context) {
   const index = click.index || Number(info.linkUrl?.match(/\/photo\/(\d+)(?:[/?#]|$)/)?.[1]) || null;
   const selection = {
     index,
+    gifIndex:click.gifIndex,
     type:wantsPhoto ? 'photo' : click.type,
     mediaUrl:Core.mediaURL(info.srcUrl) || click.mediaUrl,
     poster:Core.imageURL(info.srcUrl) || click.poster,
@@ -152,19 +157,30 @@ async function handleContextMenu(info, tab, context) {
 
 async function downloadContextMedia(tabId, postId, command, selection, photo) {
   const format = command === MENU.gif ? 'gif' : 'auto';
-  const cached = postId && await listMedia(postId);
+  const cached = postId && await storedPost(postId);
   let post = cached;
   if (!post && postId && !photo) {
     post = await waitForPostMedia(postId, tabId, candidate =>
-      command === MENU.batch || Core.selectContextItem(candidate, selection, true));
+      candidate.downloadDisabled || command === MENU.batch || Core.selectContextItem(candidate, selection, true));
+    // Keep an observed restriction even if no downloadable attachment matched the clicked player.
+    post ||= await storedPost(postId);
   }
-  let item = post && Core.selectContextItem(post, selection, !cached);
+  let item = post && Core.selectContextItem(post, selection, !cached || post.downloadDisabled);
+  if (!post && postId && command === MENU.save && selection.type === 'animated_gif') {
+    const url = Core.nativeGifURL(selection.mediaUrl);
+    if (url && Core.imageURL(selection.poster).startsWith('https://pbs.twimg.com/tweet_video_thumb/')) {
+      const index = selection.index || selection.gifIndex || 1;
+      const id = new URL(url).pathname.split('/').pop();
+      item = Core.cleanItem({id,index,type:'animated_gif',url,poster:selection.poster});
+      post = Core.cleanPost({id:postId,items:[item]});
+    }
+  }
   if (photo && !item) {
     const index = selection.index || 1;
     item = Core.cleanItem({type:'photo', url:photo, index, id:`photo-${index}`});
     post ||= Core.cleanPost({id:postId, items:[item]});
   }
-  if (!post) {
+  if (!post?.items.length) {
     if (!(await showOnPage(tabId, t('awaitMedia'))) && postId) await openPicker(tabId, postId, format);
     return;
   }
@@ -211,8 +227,8 @@ async function handle(message,sender) {
     const post=Core.cleanPost(message.post); if (!post) return {ok:true};
     await serial(async()=> {
       const data=await state(), old=data.posts[post.id];
-      // A partial DOM observation must not replace the full multi-media response.
-      if (!old||post.items.length>=old.items.length) data.posts[post.id]={...post,tabId:sender.tab.id,seenAt:Date.now()};
+      const merged = Core.mergePost(old,post);
+      if (merged !== old) data.posts[post.id]={...merged,tabId:sender.tab.id,seenAt:Date.now()};
       const entries=Object.entries(data.posts).sort((a,b)=>b[1].seenAt-a[1].seenAt).slice(0,100);
       await chrome.storage.session.set({posts:Object.fromEntries(entries)});
     }); return {ok:true};

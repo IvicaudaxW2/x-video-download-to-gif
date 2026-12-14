@@ -6,13 +6,36 @@
   const cache=new Map();
   function publish(data) {
     try {
-      for (const post of XGifCore.collectPosts(data)) {
+      for (const candidate of XGifCore.collectPosts(data)) {
+        const post = XGifCore.mergePost(cache.get(candidate.id),candidate);
         cache.set(post.id,post);
         if (cache.size>100) cache.delete(cache.keys().next().value);
         window.postMessage({source:'xgif-media-v1',post},location.origin);
       }
     } catch { /* An unexpected X response must never break page playback. */ }
   }
+  // X may send the first post in a self-removing inline data script, before any fetch runs.
+  const inspectedScripts = new WeakSet();
+  function readEmbedded(node) {
+    if (node.localName !== 'script' || node.hasAttribute('src') || inspectedScripts.has(node)) return;
+    const source = node.textContent;
+    if (!source) return;
+    inspectedScripts.add(node);
+    if (source.length > 8 * 1024 * 1024 || !source.includes('requestId') || !source.includes('\\"rest_id\\"')) return;
+    for (const [, literal] of source.matchAll(/\bvalue\s*:\s*("(?:[^"\\\r\n]|\\[^\r\n])*")/g)) {
+      if (!literal.includes('\\"media_entities2\\"') && !literal.includes('\\"media\\"') && !literal.includes('\\"mediaDetails\\"')) continue;
+      try { publish(JSON.parse(JSON.parse(literal))); } catch { /* An incomplete embedded response can be ignored. */ }
+    }
+  }
+  new MutationObserver(records => {
+    for (const record of records) {
+      readEmbedded(record.target);
+      for (const node of record.addedNodes) readEmbedded(node);
+      for (const node of record.removedNodes) readEmbedded(node);
+    }
+  }).observe(document, {childList:true, subtree:true});
+  document.querySelectorAll('script:not([src])').forEach(readEmbedded);
+
   function eligible(value) {
     try { const u=new URL(value,location.href); return u.origin===location.origin && /\/i\/api\/(?:graphql\/|2\/)/.test(u.pathname); }
     catch { return false; }

@@ -1,12 +1,12 @@
 # x-video-download-to-gif
 
-**LoopPerch** 是一个 Chrome 扩展，可以在 X 视频上右键，将选中的片段在本机转为 GIF。仓库也包含原来的 Windows 图形界面和 Python 命令行工具。
+**在 X 视频播放器上右键，直接转为 GIF。** LoopPerch 是一个 Chrome 扩展，转换在本机完成。仓库也包含 Windows 图形界面和 Python 命令行工具。
 
-**English:** Convert X videos to GIF with a right-click in Chrome. Includes a Windows GUI and Python CLI.
+**English** · Right-click an X video to turn a short clip into a GIF on your device. Pick the time range and adjust the width and frame rate.
 
 ## LoopPerch · Chrome 扩展
 
-[下载 LoopPerch 0.4.2](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.4.2) · [扩展源码和设置说明](chrome-extension/README.md)
+[下载 LoopPerch 0.4.3](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.4.3) · [扩展源码和设置说明](chrome-extension/README.md)
 
 | 视频右键菜单 | 批量保存结果 |
 | --- | --- |
@@ -22,9 +22,13 @@
 
 ![Chrome 扩展页面已开启开发者模式，左上角显示加载未打包的扩展程序按钮](docs/screenshots/load-unpacked.png)
 
-### 使用与设置
+### 把 X 短视频片段转成 GIF
 
-在 X 的普通视频上右键选择「转为 GIF」。可以截取最长 30 秒的片段，调整 GIF 宽度和帧率，也可以下载 MP4、保存 X 原生动图和图片、批量处理单条帖子。设置支持指定下载位置、限制源文件大小和缩小图片。界面支持英文、简体中文和繁体中文。
+- **从播放器右键直接发起**。在 X 视频上点击「转为 GIF」，短视频可以直接在本机转换并保存。
+- **只截想分享的几秒**。长视频可选取最长 30 秒的片段，调整宽度和帧率来控制 GIF 的清晰度、流畅度和体积。
+- **在本机完成转换**。关闭弹窗后仍可继续处理，完成后保存到指定文件夹。
+
+扩展也支持保存原生动图、图片和 MP4，以及批量保存单帖媒体。界面支持英文、简体中文和繁体中文。
 
 <details>
 <summary>查看下载和 GIF 设置</summary>

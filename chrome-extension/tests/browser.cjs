@@ -9,14 +9,23 @@ const made=spawnSync(ffmpeg,['-hide_banner','-loglevel','error','-y','-f','lavfi
 if(made.status!==0)throw new Error('Set FFMPEG_PATH to a working FFmpeg executable. '+made.stderr);
 const media=fs.readFileSync(clip),postId='1234567890123456789',videoPost='1234567890123456790',deniedPost='1234567890123456791',mixedPost='1234567890123456792',oversizePost='1234567890123456793';
 const delayedPost='1234567890123456794',detailOnlyPost='1234567890123456795';
+const directGifPost='1234567890123456796', blockedGifPost='1234567890123456797';
+const embeddedVideoPost='1234567890123456798', embeddedBlockedPost='1234567890123456799';
 const photoFixture=spawnSync(ffmpeg,['-v','error','-f','lavfi','-i','testsrc2=size=640x360','-frames:v','1','-c:v','png','-f','image2pipe','-'],{encoding:null});
 if(photoFixture.status!==0)throw new Error('Could not generate test PNG. '+photoFixture.stderr);
 const original=photoFixture.stdout;
 const preview=fs.readFileSync(path.join(root,'extension/icons/32.png'));
-const typesFor = id => [postId,delayedPost].includes(id) ? Array(4).fill('animated_gif') : id===mixedPost ? ['photo','video','animated_gif'] : id===oversizePost ? ['photo','video'] : ['video'];
+const typesFor = id => [postId,delayedPost,directGifPost].includes(id) ? Array(4).fill('animated_gif') : id===blockedGifPost ? ['animated_gif'] : id===mixedPost ? ['photo','video','animated_gif'] : id===oversizePost ? ['photo','video'] : ['video'];
 const sampleName = (id,i) => id===deniedPost?'denied':id===oversizePost?`oversize${i}`:`example${i}`;
 const poster = (type,i,id) => `https://pbs.twimg.com/${type==='photo'?'media':type==='video'?'ext_tw_video_thumb':'tweet_video_thumb'}/${sampleName(id,i)}.${type==='photo'?'png':'jpg'}`;
-function fixture(id){return {data:{tweetResult:{result:{__typename:'Tweet',rest_id:id,core:{user_results:{result:{legacy:{screen_name:'example'}}}},legacy:{full_text:'Test media',extended_entities:{media:typesFor(id).map((type,i)=>({type,id_str:`item${i}`,original_info:{width:96,height:64},media_url_https:poster(type,i,id),video_info:{duration_millis:1250,variants:[{content_type:'video/mp4',bitrate:128000,url:`https://video.twimg.com/${type==='video'?'ext_tw_video':'tweet_video'}/${sampleName(id,i)}.mp4`}]}}))}}}}}};}
+function fixture(id){return {data:{tweetResult:{result:{__typename:'Tweet',rest_id:id,core:{user_results:{result:{legacy:{screen_name:'example'}}}},legacy:{full_text:'Test media',extended_entities:{media:typesFor(id).map((type,i)=>({type,id_str:`item${i}`,original_info:{width:96,height:64},media_url_https:poster(type,i,id),...(id===blockedGifPost?{allow_download:false}:{}),video_info:{duration_millis:1250,variants:[{content_type:'video/mp4',bitrate:128000,url:`https://video.twimg.com/${type==='video'?'ext_tw_video':'tweet_video'}/${sampleName(id,i)}.mp4`}]}}))}}}}}};}
+function embeddedFixture(id) {
+  const {rest_id,core,legacy} = fixture(id).data.tweetResult.result;
+  const media = legacy.extended_entities.media.map(item=>({
+    ...item, allow_download_status:{allow_download:id!==embeddedBlockedPost},
+  }));
+  return {data:{tweet_result_by_rest_id:{result:{__typename:'Tweet',rest_id,core,text:'Test media',media_entities2:media}}}};
+}
 const reports=[];
 function pass(name){reports.push(name);console.log('PASS:',name);}
 function decodeGif(filename,minFrames=10){
@@ -64,14 +73,45 @@ function decodeGif(filename,minFrames=10){
       const current=url.pathname.match(/\/status\/(\d+)/)?.[1]||url.searchParams.get('post')||postId;
       // Synthetic media models the player structure observed on X in @thumbsupdotfun's post.
       // https://x.com/thumbsupdotfun/status/2131947233675256262 (observed 2026-12-14).
-      const images = url.searchParams.get('player') === 'overlay'
+      const layout = url.searchParams.get('layout');
+      const images = ['video-overlay','embedded-video'].includes(layout)
         ? `<div role="group" aria-label="Video" data-type="video"><div style="width:240px;height:135px;position:relative">
              <video width="240" height="135" poster="${poster('video',0,current)}"></video>
              <div id="playback-overlay" style="position:absolute;inset:0"></div>
            </div></div>`
-        : typesFor(current).map((type,i)=>`<div data-testid="${type==='photo'?'tweetPhoto':'videoPlayer'}" data-type="${type}"><img alt="Media ${i+1}" width="96" height="64" src="${poster(type,i,current)}?name=small"></div>`).join('');
+        : typesFor(current).map((type,i) => {
+          const previewUrl = poster(type,i,current);
+          // GIF tile structure from @liutx0312, observed on X on 2026-12-14.
+          // https://x.com/liutx0312/status/2127814617355448481
+          if (layout === 'gif-grid' && type === 'animated_gif') {
+            const source = [directGifPost,blockedGifPost].includes(current)
+              ? `src="https://video.twimg.com/tweet_video/${sampleName(current,i)}.mp4" preload="none"`
+              : '';
+            return `<div data-type="${type}" style="display:inline-block;position:relative">
+              <video width="96" height="64" poster="${previewUrl}" ${source}></video>
+              <div style="position:absolute;inset:0"><button aria-label="GIF controls ${i+1}">GIF</button></div>
+            </div>`;
+          }
+          // Photo preview and separate link from NASA Webb Telescope on X, observed on 2026-12-14.
+          // https://x.com/NASAWebb/status/1546621080298835970
+          if (layout === 'photo-link' && type === 'photo') {
+            return `<div style="width:96px;height:64px;position:relative">
+              <div><img alt="Media ${i+1}" width="96" height="64" src="${previewUrl}?name=small"></div>
+              <a aria-label="Open media ${i+1}" href="/example/status/${current}/photo/${i+1}" style="position:absolute;inset:0"></a>
+            </div>`;
+          }
+          return `<div data-testid="${type==='photo'?'tweetPhoto':'videoPlayer'}" data-type="${type}"><img alt="Media ${i+1}" width="96" height="64" src="${previewUrl}?name=small"></div>`;
+        }).join('');
+      // Self-removing inline payload format observed in @thumbsupdotfun's public post, 2026-12-14.
+      // https://x.com/thumbsupdotfun/status/2131947233675256262
+      const embedded = layout === 'embedded-video'
+        ? `<script>(() => {
+            const messagesBeforeDehydration = [{requestId:0,value:${JSON.stringify(JSON.stringify(embeddedFixture(current)))}}];
+            document.currentScript.remove();
+          })();</script>`
+        : '';
       await route.fulfill({contentType:'text/html',body:`<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>X fixture</title>
-        <style>#site-menu { border-radius: 12px; overflow: hidden; font: 700 14px system-ui; }
+        ${embedded}<style>#site-menu { border-radius: 12px; overflow: hidden; font: 700 14px system-ui; }
         #site-menu > button { display: block; width: 100%; border: 0; padding: 12px 16px; text-align: start; background: transparent; color: inherit; font: inherit; }</style></head>
         <body><article data-testid="tweet"><a href="/example/status/${current}"><time>Today</time></a>${images}</article>
         <script>
@@ -79,7 +119,7 @@ function decodeGif(filename,minFrames=10){
           document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
           document.addEventListener('pointerdown', event => { if (!event.target.closest('#site-menu')) closeMenu(); });
           window.addEventListener('contextmenu', event => {
-            const player = event.target.closest('[data-testid="videoPlayer"], [role="group"][data-type]');
+            const player = event.target.closest('[data-type="video"], [data-type="animated_gif"]');
             if (!player) return;
             event.preventDefault();
             closeMenu();
@@ -94,14 +134,14 @@ function decodeGif(filename,minFrames=10){
             document.body.append(menu);
           }, true);
           window.loadTestMedia = () => fetch('/i/api/graphql/test/TweetDetail?post=${current}').then(r=>r.json());
-          if (${url.pathname !== '/home'}) window.loadTestMedia();
+          if (${url.pathname !== '/home' && current !== directGifPost && layout !== 'embedded-video'}) window.loadTestMedia();
         </script></body></html>`});
     });
     await context.route('https://video.twimg.com/**',route=>route.request().url().includes('denied')?route.fulfill({status:403,body:'expired'}):route.fulfill({contentType:'video/mp4',headers:{'access-control-allow-origin':'*','content-length':String(media.length)},body:media}));
-    const x=await context.newPage();await x.goto(`https://x.com/i/status/${postId}`);
+    const x=await context.newPage();await x.goto(`https://x.com/i/status/${postId}?layout=gif-grid`);
     await control.goto(`${base}/app.html?panel=1&post=${postId}`);await control.locator('.media-row').nth(3).waitFor();
     assert.equal(await control.locator('.media-row').count(),4);pass('capture page responses and list all four GIFs');
-    assert.equal(await x.locator('article button').count(),0);
+    assert.equal(await x.locator('article button').count(),4);
     async function menu(page, locator, label) {
       await locator.click({button:'right'});
       await page.getByRole('menu',{name:'Site media actions'}).getByRole('menuitem',{name:label,exact:true}).click();
@@ -120,7 +160,7 @@ function decodeGif(filename,minFrames=10){
       throw new Error('Timed out waiting for right-click downloads');
     }
     const layered = await context.newPage();
-    await layered.goto(`https://x.com/i/status/${videoPost}?player=overlay`);
+    await layered.goto(`https://x.com/i/status/${videoPost}?layout=video-overlay`);
     await layered.locator('#playback-overlay').click({button:'right'});
     const layeredMenu = layered.getByRole('menu',{name:'Site media actions'});
     await layeredMenu.getByRole('menuitem',{name:'Copy video address',exact:true}).waitFor();
@@ -134,20 +174,25 @@ function decodeGif(filename,minFrames=10){
     await layered.close();
     pass('right-clicking the playback overlay exposes the original menu and downloads the correct MP4');
 
-    await x.getByRole('img',{name:'Media 2',exact:true}).click({button:'right'});
+    const secondGifOverlay=x.getByRole('button',{name:'GIF controls 2',exact:true});
+    await secondGifOverlay.click({button:'right'});
     const gifMenu=x.getByRole('menu',{name:'Site media actions'});
     await gifMenu.getByRole('menuitem',{name:'Download GIF',exact:true}).waitFor();
     assert.deepEqual(await gifMenu.getByRole('menuitem').allTextContents(),['Copy Gif Address','Download GIF','Download all post media']);
     await gifMenu.screenshot({path:path.join(out,'integrated-gif-menu.png')});
     await gifMenu.getByRole('menuitem',{name:'Copy Gif Address'}).click();
     assert.equal(await x.locator('body').getAttribute('data-site-click'),'Copy Gif Address');
-    await menu(x,x.getByRole('img',{name:'Media 2',exact:true}),'Download GIF');
-    const [converted] = await waitDownloads(0,1);
-    assert.equal(converted.index,2);assert.equal(converted.format,'gif');
-    const [gif] = await worker.evaluate(id=>chrome.downloads.search({id}),converted.downloadId);
-    decodeGif(gif.filename);
-    pass('native X GIF menu retains Copy Gif Address and offers Download GIF only for the clicked item');
-    await x.goto(`https://x.com/i/status/${mixedPost}`);
+    const gifCount = 4;
+    for (let index = 1; index <= gifCount; index++) {
+      const overlay=x.getByRole('button',{name:`GIF controls ${index}`,exact:true});
+      await menu(x,overlay,'Download GIF');
+      const [converted] = await waitDownloads(index-1,1);
+      assert.deepEqual([converted.postId,converted.index,converted.format],[postId,index,'gif']);
+      const [gif] = await worker.evaluate(id=>chrome.downloads.search({id}),converted.downloadId);
+      decodeGif(gif.filename);
+    }
+    pass('GIF overlays retain Copy Gif Address and download each of the four animations individually');
+    await x.goto(`https://x.com/i/status/${mixedPost}?layout=photo-link`);
     await control.goto(`${base}/app.html?panel=1&post=${mixedPost}`);await control.locator('.media-row').nth(2).waitFor();
     await x.getByRole('img',{name:'Media 2',exact:true}).click({button:'right'});
     await gifMenu.getByRole('menuitem',{name:'Download MP4',exact:true}).waitFor();
@@ -155,24 +200,28 @@ function decodeGif(filename,minFrames=10){
     await x.setViewportSize({width:1280,height:800});
     await x.screenshot({path:path.join(out,'video-to-gif.png')});
     await gifMenu.getByRole('menuitem',{name:'Download MP4',exact:true}).click();
-    const [single] = await waitDownloads(1,1);
+    const [single] = await waitDownloads(gifCount,1);
     assert.equal(single.index,2);assert.equal(single.format,'mp4');
     await menu(x,x.getByRole('img',{name:'Media 2',exact:true}),'Convert to GIF');
-    const [videoGif] = await waitDownloads(2,1);
+    const [videoGif] = await waitDownloads(gifCount+1,1);
     const [exported] = await worker.evaluate(id=>chrome.downloads.search({id}),videoGif.downloadId);
     decodeGif(exported.filename);
     pass('video adds Download MP4 and Convert to GIF alongside three original site items');
-    await x.getByRole('img',{name:'Media 1',exact:true}).click({button:'right'});
+    const photoOverlay=x.getByRole('link',{name:'Open media 1',exact:true});
+    await photoOverlay.click({button:'right'});
     assert.equal(await x.locator('#site-menu').count(),0);
     const [xTab] = await worker.evaluate(url=>chrome.tabs.query({url}),x.url());
-    await worker.evaluate(async tab=>handleContextMenu({menuItemId:'xgif-photo',mediaType:'image',srcUrl:'https://pbs.twimg.com/media/example0.png?name=small'},tab),xTab);
-    const [photoJob] = await waitDownloads(3,1);
+    const photoContext=await worker.evaluate(tabId=>chrome.tabs.sendMessage(tabId,{type:'GET_CONTEXT'}),xTab.id);
+    assert.deepEqual([photoContext.index,photoContext.type,photoContext.photo], [1,'photo','https://pbs.twimg.com/media/example0?format=png&name=orig']);
+    const linkUrl=new URL(await photoOverlay.getAttribute('href'),x.url()).href;
+    await worker.evaluate(async ({tab, linkUrl})=>handleContextMenu({menuItemId:'xgif-photo',linkUrl},tab),{tab:xTab,linkUrl});
+    const [photoJob] = await waitDownloads(gifCount+2,1);
     assert.equal(photoJob.format,'image');assert.match(photoJob.filename,/_1\.png$/);
     const [image] = await worker.evaluate(id=>chrome.downloads.search({id}),photoJob.downloadId);
     assert.deepEqual(fs.readFileSync(image.filename),original);
-    pass('Chrome image command requests original size and preserves unmodified PNG bytes');
+    pass('Chrome image command identifies the original photo behind its separate link and preserves PNG bytes');
     await menu(x,x.getByRole('img',{name:'Media 2',exact:true}),'Download all post media');
-    const batch = await waitDownloads(4,3);
+    const batch = await waitDownloads(gifCount+3,3);
     assert.deepEqual(batch.map(job=>[job.index,job.format]),[[1,'image'],[2,'mp4'],[3,'gif']]);
     pass('batch uses original image, MP4, and GIF for their respective media types');
     await x.locator('time').click({button:'right'});
@@ -297,6 +346,45 @@ function decodeGif(filename,minFrames=10){
     const [continuedFile] = await worker.evaluate(id=>chrome.downloads.search({id}),continued.downloadId);
     decodeGif(continuedFile.filename);
     pass('timeline timeout shows text only and the original right-click works in post detail');
+
+    const withoutMetadata=await context.newPage();
+    await withoutMetadata.goto(`https://x.com/i/status/${directGifPost}?layout=gif-grid`);
+    for (const index of [4,2]) {
+      await menu(withoutMetadata,withoutMetadata.getByRole('button',{name:`GIF controls ${index}`,exact:true}),'Download GIF');
+      const message = withoutMetadata.locator('.xgif-status');
+      await message.waitFor({timeout:5000});
+      assert.notEqual(await message.textContent(),unavailableMessage);
+      const [job] = await waitDownloads(index===4?3:4,1);
+      assert.deepEqual([job.postId,job.index,job.format],[directGifPost,index,'gif']);
+      const [download] = await worker.evaluate(id=>chrome.downloads.search({id}),job.downloadId);
+      decodeGif(download.filename);
+    }
+    pass('GIFs with direct X media URLs save individually when no post metadata was captured');
+
+    const blocked=await context.newPage();
+    await blocked.goto(`https://x.com/i/status/${blockedGifPost}?layout=gif-grid`);
+    await menu(blocked,blocked.getByRole('button',{name:'GIF controls 1',exact:true}),'Download GIF');
+    await blocked.locator('.xgif-status').getByText(unavailableMessage,{exact:true}).waitFor();
+    assert.equal(await worker.evaluate(async id=>(await chrome.storage.session.get('jobs')).jobs.some(job=>job.postId===id),blockedGifPost),false);
+    pass('a direct GIF URL does not bypass X download-disabled metadata');
+
+    const embeddedVideo=await context.newPage();
+    await embeddedVideo.goto(`https://x.com/i/status/${embeddedVideoPost}?layout=embedded-video`);
+    await menu(embeddedVideo,embeddedVideo.locator('#playback-overlay'),'Convert to GIF');
+    const inlineStatus=embeddedVideo.locator('.xgif-status');
+    await inlineStatus.waitFor({timeout:5000});
+    assert.notEqual(await inlineStatus.textContent(),unavailableMessage);
+    const [inlineJob] = await waitDownloads(5,1);
+    assert.deepEqual([inlineJob.postId,inlineJob.index,inlineJob.format],[embeddedVideoPost,1,'gif']);
+    const [inlineFile] = await worker.evaluate(id=>chrome.downloads.search({id}),inlineJob.downloadId);
+    decodeGif(inlineFile.filename);
+    pass('initial inline X post data makes a video convertible even without a media API request');
+
+    await embeddedVideo.goto(`https://x.com/i/status/${embeddedBlockedPost}?layout=embedded-video`);
+    await menu(embeddedVideo,embeddedVideo.locator('#playback-overlay'),'Download MP4');
+    await inlineStatus.getByText(unavailableMessage,{exact:true}).waitFor();
+    assert.equal(await worker.evaluate(async id=>(await chrome.storage.session.get('jobs')).jobs.some(job=>job.postId===id),embeddedBlockedPost),false);
+    pass('explicit download opt-outs in inline X metadata are respected');
 
     await options.setViewportSize({width:1280,height:800});
     await options.evaluate(()=>window.scrollTo(0,0));

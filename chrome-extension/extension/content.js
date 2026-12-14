@@ -7,6 +7,7 @@
     '[data-testid="videoPlayer"]',
     '[data-testid="videoComponent"]',
     '[role="group"]:has(> video, > div > video)',
+    'div:has(> video[poster^="https://pbs.twimg.com/tweet_video_thumb/"])',
   ].join(', ');
   const menuSelector = '[role="menu"]';
   let clicked;
@@ -17,9 +18,10 @@
 
   window.addEventListener('message', event => {
     if (event.source !== window || event.origin !== location.origin || event.data?.source !== 'xgif-media-v1') return;
-    const post = Core.cleanPost(event.data.post);
-    if (!post) return;
-    if (post.items.length >= (posts.get(post.id)?.items.length || 0)) posts.set(post.id, post);
+    const candidate = Core.cleanPost(event.data.post);
+    if (!candidate) return;
+    const post = Core.mergePost(posts.get(candidate.id), candidate);
+    posts.set(post.id, post);
     if (posts.size > 100) posts.delete(posts.keys().next().value);
     chrome.runtime.sendMessage({type:'MEDIA_FOUND', post}).catch(() => {});
   });
@@ -39,7 +41,13 @@
     const player = target.closest(playerSelector);
     const video = target.closest('video') || player?.querySelector('video');
     const photoBox = target.closest('[data-testid="tweetPhoto"]');
-    const img = target.closest('img') || photoBox?.querySelector('img') || target.closest('a[href*="/photo/"]')?.querySelector('img');
+    const photoLink = target.closest('a[href*="/photo/"]');
+    // Some X photo tiles place the full-size link over a separate preview.
+    const previews = Core.postId(photoLink?.href) === postId
+      ? photoLink.previousElementSibling?.querySelectorAll('img[src^="https://pbs.twimg.com/media/"]')
+      : null;
+    const linkedPreview = previews?.length === 1 ? previews[0] : null;
+    const img = target.closest('img') || photoBox?.querySelector('img') || photoLink?.querySelector('img') || linkedPreview;
     const poster = Core.imageURL(video?.poster || player?.querySelector('img')?.src || img?.src);
     const mediaUrl = Core.mediaURL(video?.currentSrc || video?.src || video?.querySelector('source')?.src);
     const photo = !player && !video && Core.photoURL(img?.currentSrc || img?.src);
@@ -50,6 +58,10 @@
       const item = post && Core.selectContextItem(post, context);
       const gif = mediaUrl?.includes('/tweet_video/') || poster.includes('/tweet_video_thumb/');
       context.type = photo ? 'photo' : item?.type || (gif ? 'animated_gif' : slot?.[1] === 'photo' && !player && !video ? 'photo' : 'video');
+      if (!context.index && article && context.type === 'animated_gif' && Core.nativeGifURL(mediaUrl)) {
+        const videos = [...article.querySelectorAll('video')].filter(node => node.closest('article') === article);
+        if (videos.every(node => Core.nativeGifURL(node.currentSrc || node.src))) context.gifIndex = videos.indexOf(video) + 1;
+      }
     }
     return context;
   }
