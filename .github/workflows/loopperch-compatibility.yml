@@ -1,0 +1,60 @@
+name: LoopPerch compatibility
+
+# Schedule and workflow syntax maintained by GitHub.
+# https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule
+'on':
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */4 * * *'
+  push:
+    branches: [main]
+    paths: ['chrome-extension/**', '.github/workflows/loopperch-compatibility.yml']
+  pull_request:
+    paths: ['chrome-extension/**', '.github/workflows/loopperch-compatibility.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  extension-regression:
+    name: Extension regression on local fixtures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: chrome-extension
+    env:
+      FFMPEG_PATH: ffmpeg
+      OPENSSL_PATH: openssl
+    steps:
+      # GitHub maintains checkout v7, setup-node v7, and upload-artifact v7.
+      # https://github.com/actions/checkout
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # https://github.com/actions/setup-node
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install project dependencies
+        run: npm ci
+      - name: Install fixture tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg openssl
+      # Playwright CI, Microsoft. Uses the project's locked Playwright version.
+      # https://playwright.dev/docs/ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run unit tests
+        run: npm test
+      - name: Test right-click menus and media downloads
+        run: npm run test:browser
+      # https://github.com/actions/upload-artifact
+      - uses: actions/upload-artifact@v7
+        with:
+          name: loopperch-browser-report
+          path: chrome-extension/test-results/browser-report.json
+          if-no-files-found: error
+          retention-days: 7

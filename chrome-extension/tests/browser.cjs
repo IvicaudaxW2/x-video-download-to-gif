@@ -62,7 +62,14 @@ function decodeGif(filename,minFrames=10){
       const url=new URL(route.request().url());
       if(url.pathname.includes('/i/api/graphql/')){await route.fulfill({json:fixture(url.searchParams.get('post')||postId)});return;}
       const current=url.pathname.match(/\/status\/(\d+)/)?.[1]||url.searchParams.get('post')||postId;
-      const images = typesFor(current).map((type,i)=>`<div data-testid="${type==='photo'?'tweetPhoto':'videoPlayer'}" data-type="${type}"><img alt="Media ${i+1}" width="96" height="64" src="${poster(type,i,current)}?name=small"></div>`).join('');
+      // Synthetic media models the player structure observed on X in @thumbsupdotfun's post.
+      // https://x.com/thumbsupdotfun/status/2131947233675256262 (observed 2026-12-14).
+      const images = url.searchParams.get('player') === 'overlay'
+        ? `<div role="group" aria-label="Video" data-type="video"><div style="width:240px;height:135px;position:relative">
+             <video width="240" height="135" poster="${poster('video',0,current)}"></video>
+             <div id="playback-overlay" style="position:absolute;inset:0"></div>
+           </div></div>`
+        : typesFor(current).map((type,i)=>`<div data-testid="${type==='photo'?'tweetPhoto':'videoPlayer'}" data-type="${type}"><img alt="Media ${i+1}" width="96" height="64" src="${poster(type,i,current)}?name=small"></div>`).join('');
       await route.fulfill({contentType:'text/html',body:`<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>X fixture</title>
         <style>#site-menu { border-radius: 12px; overflow: hidden; font: 700 14px system-ui; }
         #site-menu > button { display: block; width: 100%; border: 0; padding: 12px 16px; text-align: start; background: transparent; color: inherit; font: inherit; }</style></head>
@@ -72,7 +79,7 @@ function decodeGif(filename,minFrames=10){
           document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
           document.addEventListener('pointerdown', event => { if (!event.target.closest('#site-menu')) closeMenu(); });
           window.addEventListener('contextmenu', event => {
-            const player = event.target.closest('[data-testid="videoPlayer"]');
+            const player = event.target.closest('[data-testid="videoPlayer"], [role="group"][data-type]');
             if (!player) return;
             event.preventDefault();
             closeMenu();
@@ -112,6 +119,21 @@ function decodeGif(filename,minFrames=10){
       }
       throw new Error('Timed out waiting for right-click downloads');
     }
+    const layered = await context.newPage();
+    await layered.goto(`https://x.com/i/status/${videoPost}?player=overlay`);
+    await layered.locator('#playback-overlay').click({button:'right'});
+    const layeredMenu = layered.getByRole('menu',{name:'Site media actions'});
+    await layeredMenu.getByRole('menuitem',{name:'Copy video address',exact:true}).waitFor();
+    await layeredMenu.getByRole('menuitem',{name:'Download MP4',exact:true}).waitFor({timeout:2000});
+    assert.deepEqual(await layeredMenu.getByRole('menuitem').allTextContents(),['Copy video address','Copy link at current time','Post Video','Convert to GIF','Download MP4']);
+    await layeredMenu.screenshot({path:path.join(out,'overlay-right-click.png')});
+    await layeredMenu.getByRole('menuitem',{name:'Download MP4',exact:true}).click();
+    const [layeredJob] = await waitDownloads(0,1);
+    assert.deepEqual([layeredJob.postId,layeredJob.index,layeredJob.format],[videoPost,1,'mp4']);
+    await worker.evaluate(()=>chrome.storage.session.set({jobs:[]}));
+    await layered.close();
+    pass('right-clicking the playback overlay exposes the original menu and downloads the correct MP4');
+
     await x.getByRole('img',{name:'Media 2',exact:true}).click({button:'right'});
     const gifMenu=x.getByRole('menu',{name:'Site media actions'});
     await gifMenu.getByRole('menuitem',{name:'Download GIF',exact:true}).waitFor();
@@ -130,6 +152,7 @@ function decodeGif(filename,minFrames=10){
     await x.getByRole('img',{name:'Media 2',exact:true}).click({button:'right'});
     await gifMenu.getByRole('menuitem',{name:'Download MP4',exact:true}).waitFor();
     assert.deepEqual(await gifMenu.getByRole('menuitem').allTextContents(),['Copy video address','Copy link at current time','Post Video','Convert to GIF','Download MP4','Download all post media']);
+    await x.setViewportSize({width:1280,height:800});
     await x.screenshot({path:path.join(out,'video-to-gif.png')});
     await gifMenu.getByRole('menuitem',{name:'Download MP4',exact:true}).click();
     const [single] = await waitDownloads(1,1);

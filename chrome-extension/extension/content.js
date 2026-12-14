@@ -3,7 +3,11 @@
   const Core = XGifCore;
   const t = lpText;
   const posts = new Map();
-  const playerSelector = '[data-testid="videoPlayer"], [data-testid="videoComponent"]';
+  const playerSelector = [
+    '[data-testid="videoPlayer"]',
+    '[data-testid="videoComponent"]',
+    '[role="group"]:has(> video, > div > video)',
+  ].join(', ');
   const menuSelector = '[role="menu"]';
   let clicked;
   let stopWatching;
