@@ -199,11 +199,20 @@
     if (!source) return;
     inspectedScripts.add(node);
     if (source.length > 8 * 1024 * 1024) return;
-    if (node.type==='application/json' && source.includes('"rest_id"')) {
+    if (node.type==='application/json' && /"(rest_id|id_str)"/.test(source)) {
       try { publish(JSON.parse(source)); } catch { /* malformed inline data */ }
       return;
     }
-    if (!source.includes('requestId') || !source.includes('\\"rest_id\\"')) return;
+    // Some first-page timelines are hydrated directly, with no later API response.
+    // Parse only the JSON assignment, never execute page script. Keep only tweet entities.
+    const initial = source.match(/(?:^|[;\s])(?:window\.)?__INITIAL_STATE__\s*=\s*(\{[^\r\n]*?\})\s*;(?=\s*(?:window\.|$))/);
+    if (initial) {
+      try {
+        const tweets = JSON.parse(initial[1])?.entities?.tweets?.entities;
+        if (tweets) publish(tweets);
+      } catch { /* Invalid, non-JSON or incomplete state. */ }
+    }
+    if (!source.includes('requestId') || !(source.includes('\\"rest_id\\"') || source.includes('\\"id_str\\"'))) return;
     for (const [, literal] of source.matchAll(/\bvalue"?\s*:\s*("(?:[^"\\\r\n]|\\[^\r\n])*")/g)) {
       if (!literal.includes('\\"media_entities2\\"') && !literal.includes('\\"media\\"') && !literal.includes('\\"mediaDetails\\"')) continue;
       try { publish(JSON.parse(JSON.parse(literal))); } catch { /* An incomplete embedded response can be ignored. */ }
@@ -223,7 +232,7 @@
       const u=new URL(value,location.href);
       // X can send the same post data through its API origin. Only observe
       // responses the page already reads. Never initiate an API request here.
-      if (u.origin==='https://api.x.com') return u.pathname.startsWith('/graphql/');
+      if (u.origin==='https://api.x.com') return /^\/(?:graphql|2)\//.test(u.pathname);
       return u.origin===location.origin && /^\/i\/api\/(?:graphql\/|2\/)/.test(u.pathname);
     }
     catch { return false; }

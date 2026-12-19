@@ -12,6 +12,10 @@
 
 [GitHub 下载 0.4.4](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.4.4) · [扩展源码和设置说明](chrome-extension/README.md) · [隐私政策](docs/loopperch-privacy.md)
 
+**GitHub 版 0.4.4 已更新**，改善了在 X 时间线滚动和切换帖子后的媒体识别。已安装早期 0.4.4 的用户请重新下载，解压覆盖原扩展目录，在 `chrome://extensions` 中重新加载 LoopPerch，再刷新 X 页面。
+
+**GitHub build 0.4.4 has been updated.** If you installed the earlier build, replace the unpacked files, reload LoopPerch at `chrome://extensions`, then refresh your X tabs.
+
 | 视频右键菜单 | 批量保存结果 |
 | --- | --- |
 | ![黑色右键菜单，包含 Convert to GIF、Download MP4 和 Download all post media](docs/screenshots/right-click-menu.png) | ![LoopPerch 下载面板显示四个 GIF 已保存](docs/screenshots/saved-gifs.png) |

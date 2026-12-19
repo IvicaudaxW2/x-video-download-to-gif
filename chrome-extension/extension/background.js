@@ -222,10 +222,21 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 async function handle(message,sender) {
   const {type}=message;
   if (type === 'CONTEXT_ACTION') {
-    if (!xSender(sender) || !/^\d{1,25}$/.test(message.context?.postId) || message.context.pageUrl !== sender.url) {
-      throw new Error(t(message.context?.pageUrl!==sender.url?'postChanged':'missingPost'));
+    const selection = message.context;
+    if (!xSender(sender) || sender.frameId !== 0 || !/^\d{1,25}$/.test(selection?.postId)) {
+      throw new Error(t('missingPost'));
     }
-    await handleContextMenu({menuItemId:message.command, pageUrl:sender.url}, sender.tab, message.context);
+    // Same-document navigation can leave MessageSender.url at the original route.
+    // Ask only that exact document to confirm its current URL and the pending click.
+    if (selection.pageUrl !== sender.url) {
+      const confirmed = sender.documentId && selection.actionId &&
+        new URL(selection.pageUrl).origin === new URL(sender.url).origin &&
+        await chrome.tabs.sendMessage(sender.tab.id, {type:'VERIFY_ACTION', actionId:selection.actionId},
+          {documentId:sender.documentId}).catch(()=>null);
+      if (!confirmed || confirmed.pageUrl !== selection.pageUrl || confirmed.postId !== selection.postId)
+        throw new Error(t('postChanged'));
+    }
+    await handleContextMenu({menuItemId:message.command, pageUrl:selection.pageUrl}, sender.tab, selection);
     return {ok:true};
   }
   if (type === 'OPEN_CONTEXT_SETTINGS' && xSender(sender)) {

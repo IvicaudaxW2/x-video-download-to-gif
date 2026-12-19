@@ -10,6 +10,7 @@
     'div:has(> video[poster^="https://pbs.twimg.com/tweet_video_thumb/"])',
   ].join(', ');
   const menuSelector = '[role="menu"]';
+  const pendingActions = new Map();
   let clicked;
   let stopWatching;
   let controls;
@@ -61,7 +62,8 @@
     return Core.postId(location.href);
   }
 
-  function mediaContext(target,x,y) {
+  const postSelector = 'article,[data-testid="tweet"]';
+  function mediaContext(target,x,y,anchor) {
     const article = target.closest('article,[data-testid="tweet"]');
     const mediaLink = target.closest('a[href]')?.href;
     const pageUrl = location.href;
@@ -85,6 +87,10 @@
     const photo = !player && !video && Core.photoURL(img?.currentSrc || img?.src);
     const isMedia = Boolean(player || video || isVideoPoster || photo || (slot && target.closest('a[href]')));
     const context = {postId, index:isMedia && slot ? Number(slot[2]) : null, mediaUrl, poster, photo:photo || '', pageUrl, at:Date.now()};
+    if (anchor) {
+      anchor.article = article;
+      anchor.media = video || img || player || target;
+    }
     const post = posts.get(postId);
     if (isMedia) {
       const item = post && Core.selectContextItem(post, context, !!(mediaUrl || poster));
@@ -98,40 +104,96 @@
     return context;
   }
 
+  // A hover layer can be destroyed as soon as the pointer moves into the menu.
+  // Remember the media itself. Never look up the old screen coordinates after scrolling.
+  function sameMedia(before, after) {
+    if (before.type !== after.type || (before.postId && before.postId !== after.postId)) return false;
+    if (before.index && after.index && before.index !== after.index) return false;
+    const path = url => url && new URL(url).pathname.replace(/\.(?:jpg|jpeg|png|webp)$/i,'');
+    let matched = false;
+    for (const key of ['photo','mediaUrl','poster']) {
+      if (!before[key] || !after[key]) continue;
+      if (path(before[key]) !== path(after[key])) return false;
+      matched = true;
+    }
+    return matched;
+  }
+
+  function verifySelection(selection, anchor) {
+    if (selection.pageUrl !== location.href || Date.now()-selection.at >= 120000) return null;
+    const {article,media} = anchor;
+    const live = media.isConnected && media.closest(postSelector) === article;
+    const hasSource = selection.photo || selection.poster || selection.mediaUrl;
+    if (!live && (!hasSource || !selection.postId || !article)) return null;
+    // A replacement article must identify the same post AND the exact attachment.
+    const scope = article?.isConnected ? article : document;
+    const nodes = live ? [media] : scope.querySelectorAll('video,img[src^="https://pbs.twimg.com/"]');
+    let result;
+    for (const node of nodes) {
+      if (!live && article.isConnected && node.closest(postSelector) !== article) continue;
+      const fresh = mediaContext(node);
+      if (!fresh.type || (selection.postId && fresh.postId !== selection.postId)) continue;
+      if (hasSource ? !sameMedia(selection,fresh) : !live || selection.type !== fresh.type) continue;
+      if (result) return null;
+      result = {...selection, postId:selection.postId || fresh.postId,
+        poster:selection.poster || fresh.poster, mediaUrl:selection.mediaUrl || fresh.mediaUrl};
+    }
+    return result;
+  }
+
   window.addEventListener('contextmenu', event => {
     stopWatching?.();
     controls?.remove();
     clicked = null;
     if (!event.isTrusted || !(event.target instanceof Element) || event.target.closest('input, textarea, [contenteditable="true"]')) return;
-    clicked = mediaContext(event.target,event.clientX,event.clientY);
-    if (!clicked?.type || event.shiftKey) return;
-    watchSiteMenu(event, clicked);
+    const anchor = {};
+    clicked = mediaContext(event.target,event.clientX,event.clientY,anchor);
+    if (event.shiftKey || (!clicked.type && !anchor.article?.querySelector('video'))) return;
+    watchSiteMenu(event, clicked, anchor);
   }, true);
 
-  function watchSiteMenu(event, context) {
+  function watchSiteMenu(event, context, selectionAnchor) {
     const existing = new Map([...document.querySelectorAll(menuSelector)].map(node => [node,node.getBoundingClientRect()]));
     const anchor = event.target.getBoundingClientRect();
     const x = event.clientX ?? anchor.left;
     const y = event.clientY ?? anchor.bottom;
     const changed = new Set();
+    const compact = new Set();
+    const copy = /^(copy (video|gif) address|复制(视频|动图|GIF)(地址|链接)|複製(影片|動圖|GIF)(網址|連結|地址))$/i;
+    const isCopy = row => copy.test(row.textContent.trim().replace(/\s+/g,' '));
     let frame;
     function inspect() {
       frame = 0;
       if (location.href!==context.pageUrl) { stopWatching?.(); return; }
       if (controls?.isConnected) { changed.clear(); return; }
+      if (!context.type) {
+        if (!event.defaultPrevented || !event.target.isConnected || !context.postId) return;
+        const fresh = mediaContext(event.target,x,y,selectionAnchor);
+        if (!fresh.type || fresh.postId!==context.postId) return;
+        Object.assign(context,fresh);
+      }
       const menus = new Set(document.querySelectorAll(menuSelector));
+      // A menu can be mounted before layout or reused without any childList mutation.
+      // Keep local candidates and retry only during this right-click's short lifetime.
+      for (const menu of compact) {
+        if (menu.isConnected) menus.add(menu);
+        else compact.delete(menu);
+      }
+      for (const row of document.querySelectorAll('[role="menuitem"]')) {
+        if (!row.closest(menuSelector) && isCopy(row)) changed.add(row);
+      }
       // Some compact menus lack ARIA roles. Only accept known media actions
       // in newly rendered, nearby elements. Ignore unrelated popovers.
-      const copy = /^(copy (video|gif) address|复制(视频|动图|GIF)(地址|链接)|複製(影片|動圖|GIF)(網址|連結|地址))$/i;
       for (const root of changed) {
         if (!root.isConnected || root.childElementCount>24 || root===document.body || root===document.documentElement) continue;
         const rows = [root,...root.querySelectorAll('button,[role="button"],[role="menuitem"],span,div:only-child')];
         for (const row of rows) {
-          if (!copy.test(row.textContent.trim().replace(/\s+/g,' '))) continue;
+          if (!isCopy(row)) continue;
           let parent=(row.closest('button,[role="button"],[role="menuitem"]')||row).parentElement;
           for (let i=0; parent && i<5 && parent!==document.body; i++,parent=parent.parentElement) {
             if (parent.matches(menuSelector) || parent.querySelectorAll('button,[role="button"],[role="menuitem"]').length>=2 ||
                 /copy link at current time|post video|复制当前时间|複製目前時間/i.test(parent.innerText)) {
+              compact.add(parent);
               menus.add(parent);
               break;
             }
@@ -146,13 +208,14 @@
         if (menu.matches(menuSelector) && !menu.querySelector('[role="menuitem"]') &&
             !/video|gif|视频|影片|动图|動圖/i.test(menu.innerText)) continue;
         const rect=menu.getBoundingClientRect(), before=existing.get(menu);
-        if (before?.width && before.height && rect.left===before.left && rect.top===before.top) continue;
+        if (before?.width && before.height && rect.left===before.left && rect.top===before.top &&
+            ![...menu.querySelectorAll('[role="menuitem"],button')].some(isCopy)) continue;
         if (!rect.width || !rect.height || rect.width>560 || rect.height>650 ||
             x<rect.left-48 || x>rect.right+48 || y<rect.top-48 || y>rect.bottom+48) continue;
         if ((!event.defaultPrevented || context.type==='photo') &&
             !/video|gif|视频|影片|动图|動圖|image|photo|图片|圖片/i.test(menu.innerText)) continue;
         menu.querySelector('.xgif-site-actions')?.remove();
-        addCommands(menu,first,context,event.target,x,y);
+        addCommands(menu,first,context,selectionAnchor);
         break;
       }
     }
@@ -168,12 +231,22 @@
     observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['style','hidden','aria-hidden','role']});
     const cancel=()=>stopWatching?.();
     window.addEventListener('pointerdown',cancel,true);
+    const retries = [60,180,450,950,1600].map(delay=>setTimeout(()=>{
+      if (!frame && !controls?.isConnected) frame=requestAnimationFrame(inspect);
+    },delay));
     const timer=setTimeout(cancel,1800);
-    stopWatching=()=>{window.removeEventListener('pointerdown',cancel,true);observer.disconnect();cancelAnimationFrame(frame);clearTimeout(timer);stopWatching=null;};
+    stopWatching=()=>{
+      window.removeEventListener('pointerdown',cancel,true);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      retries.forEach(clearTimeout);
+      clearTimeout(timer);
+      stopWatching=null;
+    };
     frame=requestAnimationFrame(inspect);
   }
 
-  function addCommands(menu, original, context, targetNode, xPos, yPos) {
+  function addCommands(menu, original, context, selectionAnchor) {
     const commands = [];
     if (context.type === 'photo') commands.push(['xgif-photo','downloadImage']);
     else if (context.type === 'animated_gif') commands.push(['xgif-save','downloadGif']);
@@ -197,20 +270,18 @@
       button.addEventListener('click', async event => {
         if (!event.isTrusted) return;
         stopWatching?.();
-        if (context.pageUrl !== location.href || !targetNode.isConnected) { showStatus(t('postChanged')); return; }
-        if (!context.postId) {
-          const refreshed=mediaContext(targetNode, xPos, yPos);
-          if (!refreshed?.postId || refreshed.type!==context.type || refreshed.poster!==context.poster) {
-            showStatus(t('missingPost')); return;
-          }
-          context=refreshed;
-        }
+        const verified = verifySelection(context,selectionAnchor);
+        if (!verified) { showStatus(t('postChanged')); return; }
+        if (!verified.postId) { showStatus(t('missingPost')); return; }
         menu.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', code:'Escape', bubbles:true}));
         group.remove();
+        const actionId = crypto.randomUUID();
+        pendingActions.set(actionId,verified);
         try {
-          const result = await chrome.runtime.sendMessage({type:'CONTEXT_ACTION', command, context});
+          const result = await chrome.runtime.sendMessage({type:'CONTEXT_ACTION', command, context:{...verified,actionId}});
           if (!result?.ok) showStatus(result?.error || t('connection'));
         } catch { showStatus(t('refreshPage')); }
+        finally { pendingActions.delete(actionId); }
       });
       group.append(button);
     }
@@ -250,6 +321,11 @@
 
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (sender.id !== chrome.runtime.id) return;
+    if (message.type === 'VERIFY_ACTION') {
+      const selection = pendingActions.get(message.actionId);
+      respond(selection?.pageUrl === location.href ? {pageUrl:location.href,postId:selection.postId} : null);
+      return;
+    }
     if (message.type === 'GET_CONTEXT') {
       const current = clicked;
       clicked = null;
@@ -257,7 +333,8 @@
     }
     if (message.type === 'READ_POST_MEDIA') {
       const post = posts.get(message.postId);
-      if (!post) window.postMessage({source:'xgif-replay-v1', postId:message.postId}, location.origin);
+      // A partial post can be present without the clicked attachment.
+      window.postMessage({source:'xgif-replay-v1', postId:message.postId}, location.origin);
       respond(post || null);
     }
     if (message.type === 'SHOW_CONTEXT_STATUS') {

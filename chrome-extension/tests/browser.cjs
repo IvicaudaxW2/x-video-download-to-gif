@@ -259,8 +259,120 @@ function decodeGif(filename,minFrames=10){
       return ids.map(id=>posts[id]?.items.length||0);
     },probes),[1,1,0,0]);
     pass('X API origin supports feed fetch and detail XHR while excluding unrelated paths and hosts');
+    const seededId='1234567890123456910';
+    await feed.evaluate(({id,media})=>{
+      const tweet=media.data.tweetResult.result.legacy;
+      const script=document.createElement('script');
+      script.type='text/plain';
+      script.textContent='window.__INITIAL_STATE__='+JSON.stringify({entities:{tweets:{entities:{[id]:{...tweet,id_str:id}}}}})+';window.unrelated=1;';
+      document.head.append(script);
+      script.remove();
+    },{id:seededId,media:fixture(seededId)});
+    await control.waitForFunction(async id=>(await chrome.storage.session.get('posts')).posts?.[id]?.items?.length===1,seededId,{timeout:3500});
+    pass('initial timeline media is captured from a self-removing JSON assignment without running script');
     await feed.close();
     await worker.evaluate(()=>chrome.storage.session.set({jobs:[]}));
+    // Exercise the real menu handler across a virtualized feed, without any live requests.
+    await worker.evaluate(()=>{
+      self.routeChecks = [];
+      chrome.runtime.onMessage.addListener((message,sender)=>{
+        if (message.type==='CONTEXT_ACTION') self.routeChecks.push([sender.url,message.context.pageUrl]);
+      });
+    });
+    const scrolling = await context.newPage();
+    await scrolling.goto(`https://x.com/home?post=${videoPost}&layout=video-overlay`);
+    await scrolling.evaluate(async () => {
+      document.body.style.cssText='padding:1600px 0';
+      window.scrollTo(0,1480);
+      history.pushState({},'', '/home');
+      await window.loadTestMedia();
+    });
+    const row = scrolling.locator('#playback-overlay');
+    const save = scrolling.getByRole('menuitem',{name:'Download MP4',exact:true});
+    const replaceNode = el => el.replaceWith(el.cloneNode(true));
+    const resetJobs = () => worker.evaluate(()=>chrome.storage.session.set({jobs:[]}));
+    const replacements = ['#playback-overlay','[data-type="video"]','article'];
+    const rounds = process.env.LOOPPERCH_STRESS==='1' ? 50 : replacements.length;
+    for (let i=0;i<rounds;i++) {
+      const replace=replacements[i%replacements.length];
+      await scrolling.evaluate(i=>{
+        window.scrollTo(0,i%2 ? 600 : 2400);
+        history.replaceState({},'', '/home?pass='+i);
+        document.querySelector('.xgif-status')?.remove();
+      },i);
+      await row.click({button:'right'});
+      await save.waitFor();
+      await scrolling.locator(replace).evaluate(replaceNode);
+      await save.click();
+      await scrolling.waitForFunction(()=>document.querySelector('.xgif-status')?.textContent);
+      if (i===0) console.log('Synthetic initial and current routes:',await worker.evaluate(()=>self.routeChecks?.at(-1)));
+      assert.doesNotMatch(await scrolling.locator('.xgif-status').innerText(),/page changed/i);
+      const [job]=await waitDownloads(0,1);
+      assert.deepEqual([job.postId,job.format],[videoPost,'mp4']);
+      const [file]=await worker.evaluate(id=>chrome.downloads.search({id}),job.downloadId);
+      assert.ok(fs.readFileSync(file.filename).equals(media));
+      await resetJobs();
+    }
+    pass(rounds+' scroll + SPA navigation + remount downloads match the source MP4 byte for byte');
+    // A compact menu is inserted before layout and only becomes visible via a class.
+    // No second right-click or DOM insertion should be necessary.
+    await scrolling.evaluate(()=>{
+      const append = document.body.append;
+      document.body.append=function(node){
+        if (node.id==='site-menu') {
+          node.removeAttribute('role');
+          for (const button of node.querySelectorAll('button')) button.removeAttribute('role');
+          const style=document.createElement('style');
+          style.textContent='#site-menu.before-layout { display:none }';
+          document.head.append(style);
+          node.className='before-layout';
+          setTimeout(()=>node.classList.remove('before-layout'),130);
+        }
+        append.call(this,node);
+        document.body.append=append;
+      };
+    });
+    await row.click({button:'right'});
+    await save.waitFor({timeout:2600});
+    assert.equal(await scrolling.locator('#site-menu .xgif-site-actions').count(),1);
+    await scrolling.keyboard.press('Escape');
+    pass('compact X menu revealed after layout shows the commands on the first attempt');
+    for (const change of ['id','poster','route']) {
+      await row.click({button:'right'});
+      await save.waitFor();
+      await scrolling.evaluate(change=>{
+        document.querySelector('.xgif-status')?.remove();
+        if (change==='id') document.querySelector('article a').href='/example/status/88888';
+        if (change==='poster') document.querySelector('video').poster='https://pbs.twimg.com/ext_tw_video_thumb/999999/different.jpg';
+        if (change==='route') history.pushState({},'', '/example/status/777');
+      },change);
+      await save.click();
+      await scrolling.locator('.xgif-status').filter({hasText:'The page changed'}).waitFor({timeout:3000});
+      assert.deepEqual(await worker.evaluate(async()=> (await chrome.storage.session.get('jobs')).jobs),[]);
+      await scrolling.keyboard.press('Escape');
+      await scrolling.evaluate(({videoPost,src})=>{
+        document.querySelector('article a').href='/example/status/'+videoPost;
+        document.querySelector('video').poster=src;
+        history.replaceState({},'', '/home');
+      },{videoPost,src:poster('video',0,videoPost)});
+    }
+    pass('recycled post ID, different media and route changes cannot save the wrong item');
+    await scrolling.goto(`https://x.com/home?post=${postId}&layout=gif-grid`);
+    await scrolling.evaluate(()=>window.loadTestMedia());
+    for (const index of [4,1,3,2]) {
+      await scrolling.getByRole('button',{name:'GIF controls '+index}).click({button:'right'});
+      const gifButton=scrolling.getByRole('menuitem',{name:'Download GIF',exact:true});
+      await gifButton.waitFor();
+      await scrolling.locator('article').evaluate(replaceNode);
+      await gifButton.click();
+      const [job]=await waitDownloads(0,1);
+      assert.deepEqual([job.postId,job.index,job.format],[postId,index,'gif']);
+      const [file]=await worker.evaluate(id=>chrome.downloads.search({id}),job.downloadId);
+      decodeGif(file.filename);
+      await resetJobs();
+    }
+    await scrolling.close();
+    pass('four remounted feed GIFs save individually with the original index and decoded animation');
     const layered = await context.newPage();
     await layered.goto(`https://x.com/i/status/${videoPost}?layout=video-overlay`);
     await layered.locator('#playback-overlay').click({button:'right'});
