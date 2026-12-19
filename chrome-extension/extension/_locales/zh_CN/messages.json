@@ -213,7 +213,25 @@
     "message": "LoopPerch 与当前 X 页面失去连接，请刷新页面后重试。"
   },
   "awaitMedia": {
-    "message": "网络波动，请刷新页面或点进帖子进行下载。"
+    "message": "暂未获取到可下载的媒体，请点进帖子重试。"
+  },
+  "missingPost": {
+    "message": "未能识别这条帖子，请点进帖子重试。"
+  },
+  "postChanged": {
+    "message": "页面已切换，请重新右键选择媒体。"
+  },
+  "downloadBlocked": {
+    "message": "这项媒体已禁止下载。"
+  },
+  "findingMedia": {
+    "message": "正在读取帖子媒体…"
+  },
+  "retryFetch": {
+    "message": "连接暂时中断，正在重试…"
+  },
+  "connectionFailed": {
+    "message": "暂时无法连接媒体服务器，请稍后重试。"
   },
   "waitPost": {
     "message": "正在等待媒体。在 X 打开帖子，按提示登录。"

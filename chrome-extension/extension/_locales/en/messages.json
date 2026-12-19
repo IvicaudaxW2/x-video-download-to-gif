@@ -213,7 +213,25 @@
     "message": "LoopPerch lost its connection to this X page. Refresh the page and try again."
   },
   "awaitMedia": {
-    "message": "Network issue. Refresh the page or open the post to download."
+    "message": "No downloadable media found yet. Open the post and try again."
+  },
+  "missingPost": {
+    "message": "Could not identify this post. Open the post and try again."
+  },
+  "postChanged": {
+    "message": "The page changed. Right-click the media again."
+  },
+  "downloadBlocked": {
+    "message": "Downloads are disabled for this media."
+  },
+  "findingMedia": {
+    "message": "Looking for media…"
+  },
+  "retryFetch": {
+    "message": "Connection interrupted. Retrying…"
+  },
+  "connectionFailed": {
+    "message": "Could not connect to the media server. Try again later."
   },
   "waitPost": {
     "message": "Waiting for media. Open the post in X and sign in if prompted."

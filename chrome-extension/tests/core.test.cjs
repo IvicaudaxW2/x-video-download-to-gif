@@ -75,6 +75,25 @@ test('download settings migrate, clamp invalid sizing, and preserve image propor
   assert.deepEqual(Core.imageSize(100,200,500),[100,200]);
 });
 
+test('an empty feed array or malformed variant cannot hide valid media',()=>{
+  const data=fixture(['video','video','video']);
+  const node=data.data.tweetResult.result;
+  node.media_entities2=[];
+  const media=node.legacy.extended_entities.media;
+  media[0].video_info.variants={};
+  media[1].video_info.variants.unshift(null);
+  media[2].is_downloadable=false;
+  const [post]=Core.collectPosts(data);
+  assert.deepEqual(post.items.map(v=>v.index),[2]);
+  assert.ok(post.downloadDisabled);
+});
+test('match poster to the correct video by id across renditions',()=>{
+  const post=Core.cleanPost({id:postId,items:['123','456'].map(id=>({
+    type:'video',id:'7_'+id,url:'https://video.twimg.com/ext_tw_video/'+id+'/pu/vid/hd.mp4'
+  }))});
+  assert.equal(Core.selectContextItem(post,{poster:'https://pbs.twimg.com/ext_tw_video_thumb/456/pu/img/poster.jpg'},true).index,2);
+  assert.equal(Core.selectContextItem(post,{poster:'https://pbs.twimg.com/ext_tw_video_thumb/789/pu/img/poster.jpg'},true),null);
+});
 test('Chrome locales have matching keys and replacement parameters',()=>{
   const en=require('../extension/_locales/en/messages.json');
   for(const locale of ['zh_CN','zh_TW']){

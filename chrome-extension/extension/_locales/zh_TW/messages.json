@@ -213,7 +213,25 @@
     "message": "LoopPerch 與目前的 X 頁面中斷連線，請重新整理頁面後再試。"
   },
   "awaitMedia": {
-    "message": "網路波動，請重新整理頁面或點進貼文進行下載。"
+    "message": "暫未取得可下載的媒體，請開啟貼文後再試。"
+  },
+  "missingPost": {
+    "message": "無法辨識這則貼文，請開啟貼文後再試。"
+  },
+  "postChanged": {
+    "message": "頁面已切換，請重新按右鍵選擇媒體。"
+  },
+  "downloadBlocked": {
+    "message": "這項媒體已禁止下載。"
+  },
+  "findingMedia": {
+    "message": "正在讀取貼文媒體…"
+  },
+  "retryFetch": {
+    "message": "連線暫時中斷，正在重試…"
+  },
+  "connectionFailed": {
+    "message": "暫時無法連線至媒體伺服器，請稍後再試。"
   },
   "waitPost": {
     "message": "正在等待媒體。請在 X 開啟貼文，並依提示登入。"

@@ -89,7 +89,8 @@
       seen.add(node);
       if (Array.isArray(node)) { stack.push(...node.slice(0,3000)); continue; }
       const legacy=node.legacy||node;
-      const media=node.media_entities2||legacy.extended_entities?.media||node.mediaDetails||legacy.entities?.media||node.entities?.media;
+      const media=[node.media_entities2,legacy.extended_entities?.media,node.mediaDetails,legacy.entities?.media,node.entities?.media]
+        .find(list=>Array.isArray(list) && list.length);
       const id=node.rest_id||legacy.id_str||node.id_str;
       if (id && Array.isArray(media)) {
         const user=node.core?.user_results?.result;
@@ -102,7 +103,8 @@
             downloadDisabled = true;
             return null;
           }
-          const variants=(m.video_info?.variants||m.variants||[]).filter(v=>mediaURL(v.url))
+          const sources=[m.video_info?.variants,m.variants].find(v=>Array.isArray(v) && v.length) || [];
+          const variants=sources.filter(v=>mediaURL(v?.url))
             .sort((a,b)=>(Number(b.bitrate||b.bit_rate)||0)-(Number(a.bitrate||a.bit_rate)||0));
           const poster=m.media_url_https||m.media_url||m.preview_image_url;
           return cleanItem({id:m.id_str||m.media_key||index+1,index:index+1,url:m.type==='photo'?poster:variants[0]?.url,type:m.type,
@@ -158,8 +160,9 @@
       // Video variants may have different paths, but share a media ID in the URL.
       const mediaId = path.match(/^\/(?:ext_tw_video|amplify_video)(?:_thumb)?\/(\d+)\//)?.[1];
       if (mediaId) {
-        const item = items.find(item => item.id === mediaId);
-        if (item) return item;
+        const exact = items.filter(item => item.id === mediaId || item.id.endsWith('_'+mediaId) ||
+          [item.url,item.poster].some(url=>urlPath(url)?.match(/^\/(?:ext_tw_video|amplify_video)(?:_thumb)?\/(\d+)\//)?.[1]===mediaId));
+        if (exact.length===1) return exact[0];
       }
     }
     if (photoURL(context.photo)) return null;

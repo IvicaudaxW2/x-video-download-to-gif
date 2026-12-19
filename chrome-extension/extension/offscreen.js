@@ -12,12 +12,38 @@ function sourceTooLarge(size,job,image) {
   return size > 256*Core.MiB ? new Error(t('sourceHardLimit',mib))
     : adjustable(t(image?'sizeImage':'sizeVideo',mib,job.config.sourceMiB));
 }
+// Retry the read only. Encoding, saving and the job ID remain single-shot.
 async function fetchMedia(job,signal) {
+  for (let attempt=0; ; attempt++) {
+    check(job.id);
+    signal.throwIfAborted();
+    try { return await readMedia(job,signal); }
+    catch (error) {
+      signal.throwIfAborted();
+      if (!error.transient || attempt>=2) throw error;
+      await progress(job,'fetching',0,t('retryFetch'));
+      await new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>{signal.removeEventListener('abort',cancel);resolve();},attempt ? 1200 : 400);
+        function cancel(){clearTimeout(timer);reject(abortError());}
+        if (signal.aborted) cancel();
+        else signal.addEventListener('abort',cancel,{once:true});
+      });
+    }
+  }
+}
+function networkError(error) {
+  if (!(error instanceof TypeError)) throw error;
+  throw Object.assign(new Error(t('connectionFailed')),{transient:true});
+}
+async function readMedia(job,signal) {
   const image = job.config.format === 'image';
   const validate = image ? Core.photoURL : Core.mediaURL;
   const url=validate(job.item.url); if (!url) throw new Error(t('invalidMedia'));
-  const response=await fetch(url,{credentials:'omit',signal,redirect:'follow'});
-  if (!response.ok) throw new Error(t('fetchError',response.status));
+  const response=await fetch(url,{credentials:'omit',signal,redirect:'follow'}).catch(networkError);
+  if (!response.ok) {
+    await response.body?.cancel().catch(()=>{});
+    throw Object.assign(new Error(t('fetchError',response.status)),{transient:[408,500,502,503,504].includes(response.status)});
+  }
   if (!validate(response.url)) throw new Error(t('invalidMedia'));
   const mime = image ? response.headers.get('content-type') : 'video/mp4';
   if (image && !Core.imageExtension(mime)) throw new Error(t('invalidMedia'));
@@ -27,10 +53,11 @@ async function fetchMedia(job,signal) {
     await response.body?.cancel().catch(() => {});
     throw sourceTooLarge(total,job,image);
   }
+  if (!response.body) throw new Error(t('invalidMedia'));
   const reader=response.body.getReader(),parts=[]; let received=0,last=0;
   try {
     while(true) {
-      check(job.id);const {done,value}=await reader.read();if(done)break;
+      check(job.id);const {done,value}=await reader.read().catch(networkError);if(done)break;
       received+=value.byteLength;
       if(received>limit) {
         await reader.cancel().catch(() => {});
@@ -40,6 +67,7 @@ async function fetchMedia(job,signal) {
       if(Date.now()-last>400) {last=Date.now();await progress(job,'fetching',total?received/total*100:0,t('readingSize',(received/Core.MiB).toFixed(1)));}
     }
   } finally { reader.releaseLock(); }
+  if (!received) throw new Error(t('invalidMedia'));
   return new Blob(parts,{type:mime});
 }
 async function resizeImage(blob,limit) {

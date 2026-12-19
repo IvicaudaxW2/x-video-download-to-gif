@@ -42,8 +42,10 @@ function decodeGif(filename,minFrames=10){
     const generated=spawnSync(openssl,['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-subj','/CN=video.twimg.com','-days','2'],{encoding:'utf8',env:{...process.env,MSYS_NO_PATHCONV:'1'}});
     if(generated.status!==0)throw new Error('Set OPENSSL_PATH to generate the local HTTPS test certificate. '+generated.stderr);
   }
+  let flakyRequests=0, deniedRequests=0;
   const server=https.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)},(request,response)=>{
-    if(request.url.includes('denied')){response.writeHead(403,{'access-control-allow-origin':'*'});response.end('expired');return;}
+    if(request.url.includes('flaky.mp4') && ++flakyRequests===1){response.writeHead(503,{'access-control-allow-origin':'*'});response.end();return;}
+    if(request.url.includes('denied')){if(request.url.includes('denied.mp4'))deniedRequests++;response.writeHead(403,{'access-control-allow-origin':'*'});response.end('expired');return;}
     if(request.url.includes('oversize') && !request.url.includes('name=small')){
       const bytes=Buffer.alloc(2*1024*1024);
       response.writeHead(200,{'content-type':request.url.startsWith('/media/')?'image/png':'video/mp4','content-length':bytes.length,'access-control-allow-origin':'*'});
@@ -159,6 +161,106 @@ function decodeGif(filename,minFrames=10){
       }
       throw new Error('Timed out waiting for right-click downloads');
     }
+    // Regression based on the user's timeline screenshot: three native actions on a portrait clip.
+    // The overlay, timing and markup are simulated, not copied from a live X response.
+    const feed = await context.newPage();
+    const feedId='1234567890123456900';
+    await feed.goto(`https://x.com/home?post=${feedId}&layout=video-overlay`);
+    await feed.evaluate(id=>{
+      const article=document.querySelector('article');
+      article.querySelector('a').remove();
+      article.insertAdjacentHTML('beforeend','<a href="/example/status/'+id+'/analytics">Views</a>');
+      const player=article.querySelector('[data-type]');
+      player.removeAttribute('role');
+      const video=player.querySelector('video');
+      const wrapper=document.createElement('div');
+      video.replaceWith(wrapper);wrapper.append(video);
+      video.poster='https://pbs.twimg.com/ext_tw_video_thumb/'+id+'/pu/img/portrait.jpg';
+      const original=Element.prototype.append;
+      document.body.append=function(node){
+        if(node.id!=='site-menu')return original.call(this,node);
+        node.removeAttribute('role');
+        node.querySelectorAll('button').forEach(button=>button.removeAttribute('role'));
+        node.style.left='12px';
+        setTimeout(()=>{original.call(this,node);setTimeout(()=>node.replaceWith(node.cloneNode(true)),90)},500);
+      };
+    },feedId);
+    await feed.locator('#playback-overlay').click({button:'right'});
+    const actions=feed.locator('#site-menu .xgif-site-actions');
+    await feed.locator('#site-menu').waitFor();
+    await feed.waitForTimeout(300);
+    await feed.screenshot({path:path.join(out,'timeline-menu.png')});
+    assert.equal(await actions.count(),1,'timeline overlay should have exactly one group after menu remount');
+    assert.deepEqual(await feed.locator('#site-menu button').allTextContents(),['Copy video address','Copy link at current time','Post Video','Convert to GIF','Download MP4']);
+    await actions.getByText('Convert to GIF').click();
+    await feed.waitForTimeout(2450);
+    await feed.evaluate(id=>{
+      const item={type:'video',id_str:id,media_url_https:'https://pbs.twimg.com/ext_tw_video_thumb/'+id+'/pu/img/portrait.jpg',
+        video_info:{duration_millis:1250,variants:[{url:'https://video.twimg.com/ext_tw_video/flaky.mp4'}]}};
+      window.postMessage({source:'xgif-media-v1',post:{id,items:[{...item,id,url:item.video_info.variants[0].url,poster:item.media_url_https}]}},location.origin);
+    },feedId);
+    const [feedJob]=await waitDownloads(0,1);
+    assert.deepEqual([feedJob.postId,feedJob.format],[feedId,'gif']);
+    const [feedFile]=await worker.evaluate(id=>chrome.downloads.search({id}),feedJob.downloadId);
+    decodeGif(feedFile.filename);
+    assert.equal(flakyRequests,2);
+    pass('feed menu remount, delayed media and transient HTTP 503 recover to one playable GIF');
+    // No timestamp, no permalink. Only the exact clicked poster should identify this post.
+    await feed.goto(`https://x.com/home?post=${feedId}&layout=video-overlay`);
+    await feed.evaluate(({id,media})=>{
+      const article=document.querySelector('article');
+      article.querySelector('a').remove();
+      article.querySelector('video').poster=media.data.tweetResult.result.legacy.extended_entities.media[0].media_url_https;
+      const script=document.createElement('script');
+      script.type='application/json'; script.textContent=JSON.stringify(media); document.head.append(script);
+      const other=article.cloneNode(true);
+      other.querySelector('video').poster='https://pbs.twimg.com/ext_tw_video_thumb/999/pu/img/other.jpg';
+      other.querySelector('#playback-overlay').id='other-overlay';
+      article.before(other);
+    },{id:feedId,media:(()=>{
+      const data=fixture('1234567890123456901');
+      data.data.tweetResult.result.legacy.extended_entities.media[0].media_url_https='https://pbs.twimg.com/ext_tw_video_thumb/111/pu/img/unique.jpg';
+      return data;
+    })()});
+    const exactPosterId='1234567890123456901';
+    await worker.evaluate(async id=>{
+      for(let i=0;i<60;i++){
+        if((await chrome.storage.session.get('posts')).posts?.[id]) return;
+        await new Promise(resolve=>setTimeout(resolve,50));
+      }
+      throw new Error('Inline JSON post not detected');
+    },exactPosterId);
+    await menu(feed,feed.locator('#playback-overlay'),'Download MP4');
+    const [feedMP4]=await waitDownloads(1,1);
+    assert.deepEqual([feedMP4.postId,feedMP4.format],[exactPosterId,'mp4']);
+    await menu(feed,feed.locator('#other-overlay'),'Download MP4');
+    await feed.getByText('Could not identify this post. Open the post and try again.').waitFor({timeout:3000});
+    assert.equal(await worker.evaluate(async()=>(await chrome.storage.session.get('jobs')).jobs.length),2);
+    pass('inline JSON and a unique poster recover a linkless feed video without selecting its neighbor');
+    // Simulate the alternate origin seen on X. A lookalike origin and
+    // unrelated API paths must not populate the session cache.
+    const probes=['991010','991011','991012','991013'];
+    const sendProbe=route=>route.fulfill({headers:{'access-control-allow-origin':'https://x.com'},json:fixture(new URL(route.request().url()).searchParams.get('post'))});
+    await context.route('https://api.x.com/**',sendProbe);
+    await context.route('https://api.x.com.example.invalid/**',sendProbe);
+    await feed.evaluate(async ids=>{
+      await fetch('https://api.x.com/graphql/sample/UserOriginalsTimeline?post='+ids[0]);
+      await new Promise((resolve,reject)=>{
+        const req=new XMLHttpRequest();
+        req.open('GET','https://api.x.com/graphql/sample/TweetDetail?post='+ids[1]);
+        req.onload=resolve;req.onerror=reject;req.send();
+      });
+      await fetch('https://api.x.com.example.invalid/graphql/sample/TweetDetail?post='+ids[2]);
+      await fetch('https://api.x.com/1.1/help/settings.json?post='+ids[3]);
+    },probes);
+    await feed.waitForTimeout(500);
+    assert.deepEqual(await worker.evaluate(async ids=>{
+      const {posts}=await chrome.storage.session.get('posts');
+      return ids.map(id=>posts[id]?.items.length||0);
+    },probes),[1,1,0,0]);
+    pass('X API origin supports feed fetch and detail XHR while excluding unrelated paths and hosts');
+    await feed.close();
+    await worker.evaluate(()=>chrome.storage.session.set({jobs:[]}));
     const layered = await context.newPage();
     await layered.goto(`https://x.com/i/status/${videoPost}?layout=video-overlay`);
     await layered.locator('#playback-overlay').click({button:'right'});
@@ -251,7 +353,7 @@ function decodeGif(filename,minFrames=10){
     const mp4=await panel.evaluate(async()=>{const {jobs}=await chrome.storage.session.get('jobs');const job=jobs.find(j=>j.format==='mp4');return(await chrome.downloads.search({id:job.downloadId}))[0].filename;});
     assert.deepEqual(fs.readFileSync(mp4),media);pass('MP4 option is only in settings, persists and saves unchanged MP4');
     await options.locator('input[value="gif"]').check();await options.getByRole('button',{name:'Save settings',exact:true}).click();await options.getByText('Saved',{exact:true}).waitFor();
-    await video.goto(`https://x.com/i/status/${deniedPost}`);await panel.goto(`${base}/app.html?panel=1&post=${deniedPost}`);await panel.locator('.media-row').waitFor();await panel.locator('.media-row button').click();await panel.locator('.job.error').waitFor({timeout:60000});assert.match(await panel.locator('.job.error .job-detail').textContent(),/403/);pass('expired media produces a visible retryable error');
+    await video.goto(`https://x.com/i/status/${deniedPost}`);await panel.goto(`${base}/app.html?panel=1&post=${deniedPost}`);await panel.locator('.media-row').waitFor();await panel.locator('.media-row button').click();await panel.locator('.job.error').waitFor({timeout:60000});assert.match(await panel.locator('.job.error .job-detail').textContent(),/403/);assert.equal(deniedRequests,1);pass('HTTP 403 is surfaced once without retrying');
     await panel.goto(`${base}/app.html?panel=1&post=${videoPost}`);await panel.locator('.media-row').waitFor();
     await panel.evaluate(async(postId)=>{const {posts}=await chrome.storage.session.get('posts');const result=await chrome.runtime.sendMessage({type:'START_JOB',postId,itemId:posts[postId].items[0].id});await chrome.runtime.sendMessage({type:'CANCEL_JOB',id:result.job.id});},videoPost);
     await panel.locator('.job.cancelled').waitFor();await panel.getByRole('button',{name:'Clear finished'}).click();pass('queued or running export can be cancelled');
@@ -328,10 +430,10 @@ function decodeGif(filename,minFrames=10){
 
     await timeline.goto(`https://x.com/home?post=${detailOnlyPost}`);
     const status = timeline.locator('.xgif-status');
-    const unavailableMessage = 'Network issue. Refresh the page or open the post to download.';
+    const unavailableMessage = 'No downloadable media found yet. Open the post and try again.';
     const [timelineTab] = await worker.evaluate(url=>chrome.tabs.query({url}),timeline.url());
     await worker.evaluate(tab=>handleContextMenu({menuItemId:'xgif-save',pageUrl:tab.url},tab,{}),timelineTab);
-    await status.getByText(unavailableMessage,{exact:true}).waitFor();
+    await status.getByText('Could not identify this post. Open the post and try again.',{exact:true}).waitFor();
     pass('right-click with no identifiable post shows the media-unavailable message');
 
     await timeline.reload();
@@ -364,7 +466,7 @@ function decodeGif(filename,minFrames=10){
     const blocked=await context.newPage();
     await blocked.goto(`https://x.com/i/status/${blockedGifPost}?layout=gif-grid`);
     await menu(blocked,blocked.getByRole('button',{name:'GIF controls 1',exact:true}),'Download GIF');
-    await blocked.locator('.xgif-status').getByText(unavailableMessage,{exact:true}).waitFor();
+    await blocked.locator('.xgif-status').getByText('Downloads are disabled for this media.',{exact:true}).waitFor();
     assert.equal(await worker.evaluate(async id=>(await chrome.storage.session.get('jobs')).jobs.some(job=>job.postId===id),blockedGifPost),false);
     pass('a direct GIF URL does not bypass X download-disabled metadata');
 
@@ -382,7 +484,7 @@ function decodeGif(filename,minFrames=10){
 
     await embeddedVideo.goto(`https://x.com/i/status/${embeddedBlockedPost}?layout=embedded-video`);
     await menu(embeddedVideo,embeddedVideo.locator('#playback-overlay'),'Download MP4');
-    await inlineStatus.getByText(unavailableMessage,{exact:true}).waitFor();
+    await inlineStatus.getByText('Downloads are disabled for this media.',{exact:true}).waitFor();
     assert.equal(await worker.evaluate(async id=>(await chrome.storage.session.get('jobs')).jobs.some(job=>job.postId===id),embeddedBlockedPost),false);
     pass('explicit download opt-outs in inline X metadata are respected');
 

@@ -8,6 +8,7 @@
     try {
       for (const candidate of XGifCore.collectPosts(data)) {
         const post = XGifCore.mergePost(cache.get(candidate.id),candidate);
+        cache.delete(post.id);
         cache.set(post.id,post);
         if (cache.size>100) cache.delete(cache.keys().next().value);
         window.postMessage({source:'xgif-media-v1',post},location.origin);
@@ -21,8 +22,13 @@
     const source = node.textContent;
     if (!source) return;
     inspectedScripts.add(node);
-    if (source.length > 8 * 1024 * 1024 || !source.includes('requestId') || !source.includes('\\"rest_id\\"')) return;
-    for (const [, literal] of source.matchAll(/\bvalue\s*:\s*("(?:[^"\\\r\n]|\\[^\r\n])*")/g)) {
+    if (source.length > 8 * 1024 * 1024) return;
+    if (node.type==='application/json' && source.includes('"rest_id"')) {
+      try { publish(JSON.parse(source)); } catch { /* malformed inline data */ }
+      return;
+    }
+    if (!source.includes('requestId') || !source.includes('\\"rest_id\\"')) return;
+    for (const [, literal] of source.matchAll(/\bvalue"?\s*:\s*("(?:[^"\\\r\n]|\\[^\r\n])*")/g)) {
       if (!literal.includes('\\"media_entities2\\"') && !literal.includes('\\"media\\"') && !literal.includes('\\"mediaDetails\\"')) continue;
       try { publish(JSON.parse(JSON.parse(literal))); } catch { /* An incomplete embedded response can be ignored. */ }
     }
@@ -37,7 +43,13 @@
   document.querySelectorAll('script:not([src])').forEach(readEmbedded);
 
   function eligible(value) {
-    try { const u=new URL(value,location.href); return u.origin===location.origin && /\/i\/api\/(?:graphql\/|2\/)/.test(u.pathname); }
+    try {
+      const u=new URL(value,location.href);
+      // X can send the same post data through its API origin. Only observe
+      // responses the page already reads. Never initiate an API request here.
+      if (u.origin==='https://api.x.com') return u.pathname.startsWith('/graphql/');
+      return u.origin===location.origin && /^\/i\/api\/(?:graphql\/|2\/)/.test(u.pathname);
+    }
     catch { return false; }
   }
   const nativeFetch=window.fetch;

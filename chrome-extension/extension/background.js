@@ -29,7 +29,7 @@ async function listMedia(id) {
   return post?.items.length ? post : null;
 }
 
-function waitForPostMedia(postId, tabId, matches) {
+function waitForPostMedia(postId, tabId, matches, timeout=6500) {
   return new Promise((resolve, reject) => {
     function cleanup() {
       clearTimeout(timer);
@@ -46,7 +46,7 @@ function waitForPostMedia(postId, tabId, matches) {
     const timer = setTimeout(() => {
       cleanup();
       resolve(null);
-    }, 2000);
+    }, timeout);
     chrome.storage.onChanged.addListener(onChanged);
     // Subscribe before checking the two caches, so metadata arriving between reads is visible.
     storedPost(postId).then(found, error => {
@@ -157,16 +157,23 @@ async function handleContextMenu(info, tab, context) {
 
 async function downloadContextMedia(tabId, postId, command, selection, photo) {
   const format = command === MENU.gif ? 'gif' : 'auto';
-  const cached = postId && await storedPost(postId);
+  if (!postId) { await showOnPage(tabId,t('missingPost')); return; }
+  const cached = await storedPost(postId);
   let post = cached;
-  if (!post && postId && !photo) {
-    post = await waitForPostMedia(postId, tabId, candidate =>
-      candidate.downloadDisabled || command === MENU.batch || Core.selectContextItem(candidate, selection, true));
+  const match = candidate => Core.selectContextItem(candidate, selection,
+    !!(candidate.downloadDisabled || selection.mediaUrl || selection.poster || selection.photo));
+  if (!photo && !post?.downloadDisabled && (!post || (command!==MENU.batch && !match(post)))) {
+    const notice = setTimeout(()=>showOnPage(tabId,t('findingMedia')),450);
+    try {
+      post = await waitForPostMedia(postId, tabId, candidate =>
+        candidate.downloadDisabled || command === MENU.batch || match(candidate),
+        Core.nativeGifURL(selection.mediaUrl) ? 2000 : 6500);
+    } finally { clearTimeout(notice); }
     // Keep an observed restriction even if no downloadable attachment matched the clicked player.
     post ||= await storedPost(postId);
   }
-  let item = post && Core.selectContextItem(post, selection, !cached || post.downloadDisabled);
-  if (!post && postId && command === MENU.save && selection.type === 'animated_gif') {
+  let item = post && match(post);
+  if (!post && command === MENU.save && selection.type === 'animated_gif') {
     const url = Core.nativeGifURL(selection.mediaUrl);
     if (url && Core.imageURL(selection.poster).startsWith('https://pbs.twimg.com/tweet_video_thumb/')) {
       const index = selection.index || selection.gifIndex || 1;
@@ -174,6 +181,9 @@ async function downloadContextMedia(tabId, postId, command, selection, photo) {
       item = Core.cleanItem({id,index,type:'animated_gif',url,poster:selection.poster});
       post = Core.cleanPost({id:postId,items:[item]});
     }
+  }
+  if (post?.downloadDisabled && !item && (command!==MENU.batch || !post.items.length)) {
+    await showOnPage(tabId,t('downloadBlocked')); return;
   }
   if (photo && !item) {
     const index = selection.index || 1;
@@ -213,7 +223,7 @@ async function handle(message,sender) {
   const {type}=message;
   if (type === 'CONTEXT_ACTION') {
     if (!xSender(sender) || !/^\d{1,25}$/.test(message.context?.postId) || message.context.pageUrl !== sender.url) {
-      throw new Error(t('awaitMedia'));
+      throw new Error(t(message.context?.pageUrl!==sender.url?'postChanged':'missingPost'));
     }
     await handleContextMenu({menuItemId:message.command, pageUrl:sender.url}, sender.tab, message.context);
     return {ok:true};

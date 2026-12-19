@@ -10,7 +10,7 @@
 
 安装后刷新已打开的 X 页面，在视频上点右键，选择「转为 GIF」。如果已加载 GitHub 版，请先停用它，避免出现重复菜单。
 
-[GitHub 下载 0.4.3](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.4.3) · [扩展源码和设置说明](chrome-extension/README.md) · [隐私政策](docs/loopperch-privacy.md)
+[GitHub 下载 0.4.4](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.4.4) · [扩展源码和设置说明](chrome-extension/README.md) · [隐私政策](docs/loopperch-privacy.md)
 
 | 视频右键菜单 | 批量保存结果 |
 | --- | --- |
