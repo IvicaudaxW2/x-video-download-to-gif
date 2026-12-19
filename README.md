@@ -6,7 +6,11 @@
 
 ## LoopPerch · Chrome 扩展
 
-[下载 LoopPerch 0.4.3](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.4.3) · [扩展源码和设置说明](chrome-extension/README.md) · [隐私政策](docs/loopperch-privacy.md)
+**[从 Chrome 应用商店安装 LoopPerch · Add to Chrome](https://chromewebstore.google.com/detail/loopperch/ekfmhmcefdbbapkgfnnjchkcicmkdfoc)**
+
+安装后刷新已打开的 X 页面，在视频上点右键，选择「转为 GIF」。如果已加载 GitHub 版，请先停用它，避免出现重复菜单。
+
+[GitHub 下载 0.4.3](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.4.3) · [扩展源码和设置说明](chrome-extension/README.md) · [隐私政策](docs/loopperch-privacy.md)
 
 | 视频右键菜单 | 批量保存结果 |
 | --- | --- |
@@ -14,7 +18,7 @@
 
 右键菜单和下载结果使用合成测试素材演示。
 
-### 从 GitHub 安装
+### 从 GitHub 手动安装（可选）
 
 1. 下载并解压 Release 中的 `loopperch-chrome.zip`。
 2. 打开 `chrome://extensions`，开启「开发者模式」。

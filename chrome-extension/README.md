@@ -2,14 +2,18 @@
 
 **在 X 播放器的右键菜单选「转为 GIF」**（英文界面为 **Convert to GIF**），即可把普通短视频转成动图。可以直接转换短视频，也可以只选取想分享的几秒，按需调整宽度和帧率。转换在浏览器本机完成，关闭弹窗后仍会继续，完成后保存到指定文件夹。
 
-## 安装开发版
+## 从 Chrome 应用商店安装
+
+[安装 LoopPerch](https://chromewebstore.google.com/detail/loopperch/ekfmhmcefdbbapkgfnnjchkcicmkdfoc)，点击「添加至 Chrome」，然后刷新已打开的 X 页面。使用商店版无需开启开发者模式。如果之前加载过开发版，请先停用它，避免出现重复菜单。
+
+## 安装开发版（可选）
 
 1. 解压 `loopperch-chrome.zip`。
 2. 在 Chrome 地址栏输入 `chrome://extensions`，开启右上角“开发者模式”。
 3. 点击“加载已解压的扩展程序”，选择包含 `manifest.json` 的文件夹。
 4. 刷新已经打开的 X 页面。若已加载旧版，在 `chrome://extensions` 点本扩展卡片的“重新加载”，再刷新 X 页面。
 
-此版本是本地加载的扩展包，尚未提交 Chrome 商店。解压后不需要 Node、Python、EXE 或转换服务器。
+开发版在本地加载，运行时不需要 Node、Python、EXE 或转换服务器。
 
 ## 使用
 
@@ -41,7 +45,7 @@
 
 权限为 `storage`、`downloads`、`offscreen`、`contextMenus`，主机权限限于 X 页面和 X 媒体域名。右键菜单仅出现在 X 页面。设置存储在本地，媒体缓存和任务状态只在当前浏览器会话中保留。
 
-独立第三方项目，与 X Corp 无隶属关系。能访问媒体不等于获得下载或再分发许可。此包未获 X 授权，也没有商店审核结果。
+独立第三方项目，与 X Corp 无隶属关系。能访问媒体不等于获得下载或再分发许可。本扩展未获 X 授权。
 
 ## 开发与验证
 
