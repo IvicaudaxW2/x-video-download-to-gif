@@ -600,6 +600,95 @@ function decodeGif(filename,minFrames=10){
     assert.equal(await worker.evaluate(async id=>(await chrome.storage.session.get('jobs')).jobs.some(job=>job.postId===id),embeddedBlockedPost),false);
     pass('explicit download opt-outs in inline X metadata are respected');
 
+    // A cold four-GIF page can have real players before X sends any post metadata.
+    const allLabel = 'Download all post media';
+    const batchButton = page => page.getByRole('menuitem',{name:allLabel,exact:true});
+    const rightGif = (page,index=2) => page.getByRole('button',{name:`GIF controls ${index}`,exact:true}).click({button:'right'});
+    await resetJobs();
+    await rightGif(withoutMetadata);
+    await batchButton(withoutMetadata).waitFor({timeout:3000});
+    assert.equal(await batchButton(withoutMetadata).count(),1);
+    await batchButton(withoutMetadata).click();
+    const directJobs=await waitDownloads(0,4);
+    assert.deepEqual(directJobs.map(j=>[j.postId,j.index,j.format]),[1,2,3,4].map(i=>[directGifPost,i,'gif']));
+    for(const job of directJobs){
+      const [file]=await worker.evaluate(id=>chrome.downloads.search({id}),job.downloadId);
+      decodeGif(file.filename);
+    }
+    pass('cold native GIF grid offers batch on first click and saves all four in order');
+
+    await resetJobs();
+    await rightGif(withoutMetadata);
+    await batchButton(withoutMetadata).waitFor();
+    await withoutMetadata.evaluate(()=>document.querySelectorAll('video')[3].src='https://video.twimg.com/tweet_video/replaced.mp4');
+    await batchButton(withoutMetadata).click({timeout:3000});
+    await withoutMetadata.waitForTimeout(2300);
+    assert.equal(await worker.evaluate(async()=> (await chrome.storage.session.get('jobs')).jobs.length),0);
+    pass('switching a different tile after the menu opens cancels the entire stale batch');
+
+    await withoutMetadata.goto(`https://x.com/i/status/${directGifPost}?layout=gif-grid`);
+    await withoutMetadata.evaluate(()=>{
+      const row=document.querySelector('article');
+      const nested=document.createElement('article');
+      for(const tile of [...row.querySelectorAll('[data-type]')].slice(1))nested.append(tile);
+      row.append(nested);
+    });
+    await rightGif(withoutMetadata,1);
+    await withoutMetadata.getByRole('menuitem',{name:'Download GIF',exact:true}).waitFor();
+    assert.equal(await batchButton(withoutMetadata).count(),0);
+    pass('a single GIF cannot pick up extra players from a nested post');
+
+    const lateGrid=await context.newPage();
+    await lateGrid.goto(`https://x.com/home?post=${postId}&layout=gif-grid`);
+    await rightGif(lateGrid);
+    await lateGrid.getByRole('menuitem',{name:'Download GIF',exact:true}).waitFor();
+    assert.equal(await batchButton(lateGrid).count(),0);
+    await lateGrid.waitForTimeout(1900);
+    await lateGrid.evaluate(async()=>{await window.loadTestMedia();await window.loadTestMedia();});
+    await batchButton(lateGrid).waitFor({timeout:3000});
+    assert.equal(await batchButton(lateGrid).count(),1);
+    assert.deepEqual(await lateGrid.getByRole('menuitem').allTextContents(),['Copy Gif Address','Download GIF',allLabel]);
+    pass('late metadata appends one batch action to an already open menu without a second click');
+    await lateGrid.close();
+
+    // Search cards sometimes use a status or analytics link with no <time> element.
+    await withoutMetadata.goto(`https://x.com/search?post=${directGifPost}&layout=gif-grid`);
+    await withoutMetadata.evaluate(()=>{
+      const a=document.querySelector('article a');
+      a.textContent='Views';
+      a.href+='/analytics';
+    });
+    await rightGif(withoutMetadata,1);
+    await batchButton(withoutMetadata).waitFor({timeout:3000});
+    await batchButton(withoutMetadata).click();
+    const searchJobs=await waitDownloads(0,4);
+    assert.deepEqual(searchJobs.map(j=>[j.postId,j.index]),[1,2,3,4].map(i=>[directGifPost,i]));
+    pass('cold search grid without a timestamp uses the unique post link and queues four GIFs');
+    await resetJobs();
+    await withoutMetadata.evaluate(()=>document.querySelector('article').insertAdjacentHTML(
+      'beforeend','<a href="/other/status/987654321">Other post</a>'));
+    await rightGif(withoutMetadata);
+    await withoutMetadata.getByRole('menuitem',{name:'Download GIF',exact:true}).waitFor();
+    assert.equal(await batchButton(withoutMetadata).count(),0);
+    pass('conflicting post links prevent cross-post batches');
+
+    await withoutMetadata.goto(`https://x.com/i/status/${directGifPost}?layout=gif-grid`);
+    await rightGif(withoutMetadata);
+    await batchButton(withoutMetadata).waitFor();
+    await batchButton(withoutMetadata).click();
+    await withoutMetadata.evaluate(id=>window.postMessage({source:'xgif-media-v1',post:{id,items:[],downloadDisabled:true}},location.origin),directGifPost);
+    await withoutMetadata.locator('.xgif-status').getByText('Downloads are disabled for this media.',{exact:true}).waitFor({timeout:5000});
+    assert.equal(await worker.evaluate(async()=> (await chrome.storage.session.get('jobs')).jobs.length),0);
+    pass('a restriction arriving after a batch click prevents queued direct downloads');
+
+    await withoutMetadata.goto(`https://x.com/i/status/${directGifPost}?layout=gif-grid`);
+    await rightGif(withoutMetadata);
+    await batchButton(withoutMetadata).waitFor();
+    await withoutMetadata.evaluate(id=>window.postMessage({source:'xgif-media-v1',post:{id,items:[],downloadDisabled:true}},location.origin),directGifPost);
+    await batchButton(withoutMetadata).waitFor({state:'detached',timeout:3000});
+    assert.equal(await worker.evaluate(async()=> (await chrome.storage.session.get('jobs')).jobs.length),0);
+    pass('late download restrictions take precedence over a direct GIF grid');
+
     await options.setViewportSize({width:1280,height:800});
     await options.evaluate(()=>window.scrollTo(0,0));
     await options.screenshot({path:path.join(out,'settings.png')});

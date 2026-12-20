@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "test": "node --test tests/core.test.cjs",
-    "test:browser": "node tests/browser.cjs",
+    "test:browser": "node tests/browser.cjs && node tests/reload.cjs",
     "package": "node scripts/package.cjs"
   },
   "dependencies": { "gifenc": "1.0.3" },

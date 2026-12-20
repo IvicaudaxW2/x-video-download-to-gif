@@ -139,6 +139,7 @@ async function handleContextMenu(info, tab, context) {
   const selection = {
     index,
     gifIndex:click.gifIndex,
+    gifGrid:command===MENU.batch ? click.gifGrid : null,
     type:wantsPhoto ? 'photo' : click.type,
     mediaUrl:Core.mediaURL(info.srcUrl) || click.mediaUrl,
     poster:Core.imageURL(info.srcUrl) || click.poster,
@@ -153,6 +154,28 @@ async function handleContextMenu(info, tab, context) {
   } finally {
     pendingContextActions.delete(key);
   }
+}
+
+// Treat the content script's DOM snapshot as untrusted. Apply the same origin
+// checks as single GIF saves and only use it if X supplied no post metadata.
+function directGifBatch(postId, selection) {
+  const grid = selection.gifGrid;
+  if (selection.type!=='animated_gif' || !Array.isArray(grid?.items) ||
+      grid.items.length<2 || grid.items.length>4) return null;
+  const items = [];
+  const paths = new Set();
+  for (const tile of grid.items) {
+    const url = Core.nativeGifURL(tile?.url);
+    const poster = Core.imageURL(tile?.poster);
+    if (!url || !poster.startsWith('https://pbs.twimg.com/tweet_video_thumb/')) return null;
+    const path = new URL(url).pathname;
+    if (paths.has(path)) return null;
+    paths.add(path);
+    items.push({id:path.split('/').pop(),type:'animated_gif',url,poster,index:items.length+1});
+  }
+  if (!items.some(item=>item.url===selection.mediaUrl || item.poster===selection.poster)) return null;
+  const author = /^[a-zA-Z0-9_]{1,15}$/.test(grid.author) ? grid.author : 'x';
+  return Core.cleanPost({id:postId,author,items});
 }
 
 async function downloadContextMedia(tabId, postId, command, selection, photo) {
@@ -172,6 +195,7 @@ async function downloadContextMedia(tabId, postId, command, selection, photo) {
     // Keep an observed restriction even if no downloadable attachment matched the clicked player.
     post ||= await storedPost(postId);
   }
+  if (!post && command===MENU.batch && selection.gifGrid) post = directGifBatch(postId,selection);
   let item = post && match(post);
   if (!post && command === MENU.save && selection.type === 'animated_gif') {
     const url = Core.nativeGifURL(selection.mediaUrl);

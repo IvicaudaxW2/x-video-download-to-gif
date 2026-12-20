@@ -14,19 +14,50 @@
   let clicked;
   let stopWatching;
   let controls;
+  let refreshBatch;
   let status;
   let dismiss;
 
+  // Reload can invalidate the extension while this tab's DOM listeners survive.
+  // Stop only this script's work. A sleeping service worker still has a runtime ID.
+  const lifetime = new AbortController();
+  const {signal} = lifetime;
+  function active(error) {
+    if (signal.aborted) return false;
+    if (chrome.runtime?.id && !/Extension context invalidated/i.test(error?.message || '')) return true;
+    lifetime.abort();
+    stopWatching?.();
+    clearTimeout(dismiss);
+    controls?.remove();
+    status?.remove();
+    posts.clear();
+    pendingActions.clear();
+    clicked = controls = status = refreshBatch = null;
+    return false;
+  }
+
+  // sendMessage can throw synchronously before it returns a Promise.
+  async function notify(message) {
+    if (!active()) return;
+    try {
+      await chrome.runtime.sendMessage(message);
+    } catch (error) {
+      // A transient delivery failure must not disable later right-clicks.
+      active(error);
+    }
+  }
+
   window.addEventListener('message', event => {
-    if (event.source !== window || event.origin !== location.origin || event.data?.source !== 'xgif-media-v1') return;
+    if (event.source !== window || event.origin !== location.origin || event.data?.source !== 'xgif-media-v1' || !active()) return;
     const candidate = Core.cleanPost(event.data.post);
     if (!candidate) return;
     const post = Core.mergePost(posts.get(candidate.id), candidate);
     posts.delete(post.id);
     posts.set(post.id, post);
     if (posts.size > 100) posts.delete(posts.keys().next().value);
-    chrome.runtime.sendMessage({type:'MEDIA_FOUND', post}).catch(() => {});
-  });
+    void notify({type:'MEDIA_FOUND', post});
+    if (controls?.isConnected && clicked?.postId===post.id) refreshBatch?.();
+  }, {signal});
   window.postMessage({source:'xgif-replay-v1'}, location.origin);
 
   // A feed player can render controls in a sibling layer, outside the video wrapper.
@@ -142,15 +173,17 @@
   }
 
   window.addEventListener('contextmenu', event => {
+    if (!active()) return;
     stopWatching?.();
     controls?.remove();
+    refreshBatch = null;
     clicked = null;
     if (!event.isTrusted || !(event.target instanceof Element) || event.target.closest('input, textarea, [contenteditable="true"]')) return;
     const anchor = {};
     clicked = mediaContext(event.target,event.clientX,event.clientY,anchor);
     if (event.shiftKey || (!clicked.type && !anchor.article?.querySelector('video'))) return;
     watchSiteMenu(event, clicked, anchor);
-  }, true);
+  }, {capture:true, signal});
 
   function watchSiteMenu(event, context, selectionAnchor) {
     const existing = new Map([...document.querySelectorAll(menuSelector)].map(node => [node,node.getBoundingClientRect()]));
@@ -164,8 +197,9 @@
     let frame;
     function inspect() {
       frame = 0;
+      if (!active()) return;
       if (location.href!==context.pageUrl) { stopWatching?.(); return; }
-      if (controls?.isConnected) { changed.clear(); return; }
+      if (controls?.isConnected) { changed.clear(); refreshBatch?.(); return; }
       if (!context.type) {
         if (!event.defaultPrevented || !event.target.isConnected || !context.postId) return;
         const fresh = mediaContext(event.target,x,y,selectionAnchor);
@@ -232,7 +266,8 @@
     const cancel=()=>stopWatching?.();
     window.addEventListener('pointerdown',cancel,true);
     const retries = [60,180,450,950,1600].map(delay=>setTimeout(()=>{
-      if (!frame && !controls?.isConnected) frame=requestAnimationFrame(inspect);
+      // Native GIF players can acquire their source after the X menu appears.
+      if (!frame && (!controls?.isConnected || context.type==='animated_gif')) frame=requestAnimationFrame(inspect);
     },delay));
     const timer=setTimeout(cancel,1800);
     stopWatching=()=>{
@@ -246,12 +281,43 @@
     frame=requestAnimationFrame(inspect);
   }
 
+  // A fresh tab may only have the individual native GIF players. Never combine
+  // separate articles, quotes, mixed grids or duplicate/recycled player URLs.
+  function gifGrid(context, article) {
+    if (!article?.isConnected || !context.postId || context.type !== 'animated_gif') return null;
+    const videos = [...article.querySelectorAll('video')].filter(v=>v.closest(postSelector)===article);
+    if (videos.length<2 || videos.length>4) return null;
+    if ([...article.querySelectorAll('a[href*="/photo/"]')].some(a=>a.closest(postSelector)===article)) return null;
+    const paths = new Set(), items = [];
+    for (const video of videos) {
+      const owner = video.closest('a[href*="/status/"]');
+      const url = Core.nativeGifURL(video.currentSrc || video.src || video.querySelector('source')?.src);
+      const poster = Core.imageURL(video.poster);
+      if (!url || !poster.startsWith('https://pbs.twimg.com/tweet_video_thumb/') ||
+          (owner && Core.postId(owner.href)!==context.postId) ||
+          video.closest('[data-testid="quoteTweet"]')) return null;
+      const path = new URL(url).pathname;
+      if (paths.has(path)) return null;
+      paths.add(path);
+      items.push({url,poster});
+    }
+    // Search cards can have a plain permalink or only an analytics link, with no time element.
+    const links = [...article.querySelectorAll('a[href*="/status/"]')].filter(a=>
+      a.closest(postSelector)===article && Core.postId(a.href));
+    if (links.some(a=>Core.postId(a.href)!==context.postId)) return null;
+    const link = links.find(a=>a.querySelector('time')) || links[0];
+    if (!link && Core.postId(location.href)!==context.postId) return null;
+    if (!items.some(item=>item.url===context.mediaUrl || item.poster===context.poster)) return null;
+    const author = link?.pathname.split('/')[1];
+    return {author:author && author!=='i' ? author : 'x',items};
+  }
+
   function addCommands(menu, original, context, selectionAnchor) {
     const commands = [];
     if (context.type === 'photo') commands.push(['xgif-photo','downloadImage']);
     else if (context.type === 'animated_gif') commands.push(['xgif-save','downloadGif']);
     else commands.push(['xgif-convert','convertGif'],['xgif-save','downloadMp4']);
-    if (posts.get(context.postId)?.items.length > 1) commands.push(['xgif-batch','downloadAll']);
+    let batch, grid;
 
     const group = document.createElement('div');
     group.className = 'xgif-site-actions';
@@ -262,29 +328,48 @@
     group.style.fontSize = textStyle.fontSize;
     group.style.fontWeight = textStyle.fontWeight;
     group.style.color = textStyle.color;
-    for (const [command, label] of commands) {
+    function appendCommand(command,label) {
       const button = document.createElement('button');
       button.type = 'button';
       button.setAttribute('role', 'menuitem');
       button.textContent = t(label);
       button.addEventListener('click', async event => {
-        if (!event.isTrusted) return;
+        if (!event.isTrusted || !active()) return;
         stopWatching?.();
         const verified = verifySelection(context,selectionAnchor);
         if (!verified) { showStatus(t('postChanged')); return; }
         if (!verified.postId) { showStatus(t('missingPost')); return; }
+        if (command==='xgif-batch' && grid && !posts.has(verified.postId)) {
+          const fresh = gifGrid(verified,selectionAnchor.article);
+          if (!fresh || JSON.stringify(fresh.items)!==JSON.stringify(grid.items)) {
+            showStatus(t('postChanged'));
+            return;
+          }
+          verified.gifGrid = fresh;
+        }
         menu.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', code:'Escape', bubbles:true}));
         group.remove();
         const actionId = crypto.randomUUID();
         pendingActions.set(actionId,verified);
         try {
           const result = await chrome.runtime.sendMessage({type:'CONTEXT_ACTION', command, context:{...verified,actionId}});
-          if (!result?.ok) showStatus(result?.error || t('connection'));
-        } catch { showStatus(t('refreshPage')); }
+          if (active() && !result?.ok) showStatus(result?.error || t('connection'));
+        } catch (error) { if (active(error)) showStatus(t('refreshPage')); }
         finally { pendingActions.delete(actionId); }
       });
       group.append(button);
+      return button;
     }
+    for (const [command,label] of commands) appendCommand(command,label);
+    refreshBatch = () => {
+      const post = posts.get(context.postId);
+      // Keep the original snapshot until the click; a swapped tile must cancel the action.
+      if (!post && !grid) grid = gifGrid(context,selectionAnchor.article);
+      const available = post ? post.items.length > 1 : !!grid;
+      if (available && !batch) batch = appendCommand('xgif-batch','downloadAll');
+      if (!available && batch) { batch.remove(); batch = null; }
+    };
+    refreshBatch();
     const items = () => [...menu.querySelectorAll('[role="menuitem"],button,[role="button"]')];
     group.addEventListener('keydown', event => {
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -312,7 +397,7 @@
       button.type = 'button';
       button.textContent = t('settings');
       button.addEventListener('click', event => {
-        if (event.isTrusted) chrome.runtime.sendMessage({type:'OPEN_CONTEXT_SETTINGS'}).catch(() => {});
+        if (event.isTrusted) void notify({type:'OPEN_CONTEXT_SETTINGS'});
       });
       status.append(button);
     }
@@ -320,7 +405,7 @@
   }
 
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
-    if (sender.id !== chrome.runtime.id) return;
+    if (!active() || sender.id !== chrome.runtime.id) return;
     if (message.type === 'VERIFY_ACTION') {
       const selection = pendingActions.get(message.actionId);
       respond(selection?.pageUrl === location.href ? {pageUrl:location.href,postId:selection.postId} : null);
