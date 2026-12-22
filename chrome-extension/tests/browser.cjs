@@ -496,12 +496,19 @@ function decodeGif(filename,minFrames=10){
     assert.deepEqual([imageBytes.readUInt32BE(16),imageBytes.readUInt32BE(20)],[320,180]);
     pass('resizing preserves aspect ratio and writes a valid image with the selected dimensions');
 
-    await options.evaluate(() => { window.showDirectoryPicker=()=>navigator.storage.getDirectory(); });
+    // A real picker returns a named directory. The private storage root has no name.
+    await options.evaluate(() => {
+      window.showDirectoryPicker=async()=>(await navigator.storage.getDirectory())
+        .getDirectoryHandle('LoopPerch Test',{create:true});
+    });
     await options.locator('#save-mode').selectOption('folder');
     await options.getByRole('button',{name:'Choose folder…',exact:true}).click();
-    await options.waitForFunction(async()=>!!(await LoopFolder.get()));
+    // IndexedDB can commit before the chooser resolves and the form receives the handle.
+    await options.waitForFunction(()=>document.querySelector('#folder-name').textContent==='LoopPerch Test');
+    assert.equal(await options.evaluate(async()=>(await LoopFolder.get())?.name),'LoopPerch Test');
     await options.getByRole('button',{name:'Save settings',exact:true}).click();
     await options.getByText('Saved',{exact:true}).waitFor();
+    assert.equal(await options.evaluate(async()=>(await chrome.storage.local.get('settings')).settings.saveMode),'folder');
     for(let i=1;i<=2;i++){
       await imageButton.click();
       const [savedJob] = await waitDownloads(i,1);
