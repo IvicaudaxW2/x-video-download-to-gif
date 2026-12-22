@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "Enregistrer"
   },
+  "readingFolder": {
+    "message": "Lecture du dossier…"
+  },
+  "savingSettings": {
+    "message": "Enregistrement des paramètres…"
+  },
+  "saveCancelled": {
+    "message": "Sélection du dossier annulée. Les paramètres n’ont pas été enregistrés."
+  },
   "saved": {
     "message": "Enregistré"
   },

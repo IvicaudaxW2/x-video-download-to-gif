@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "Guardar ajustes"
   },
+  "readingFolder": {
+    "message": "Leyendo la carpeta…"
+  },
+  "savingSettings": {
+    "message": "Guardando los ajustes…"
+  },
+  "saveCancelled": {
+    "message": "Selección de carpeta cancelada. No se guardaron los ajustes."
+  },
   "saved": {
     "message": "Guardado"
   },

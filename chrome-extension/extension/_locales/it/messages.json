@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "Salva impostazioni"
   },
+  "readingFolder": {
+    "message": "Lettura della cartella…"
+  },
+  "savingSettings": {
+    "message": "Salvataggio delle impostazioni…"
+  },
+  "saveCancelled": {
+    "message": "Selezione della cartella annullata. Impostazioni non salvate."
+  },
   "saved": {
     "message": "Salvato"
   },

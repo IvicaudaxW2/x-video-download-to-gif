@@ -1,10 +1,10 @@
 {
   "name": "loopperch-extension",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "scripts": {
     "test": "node --test tests/core.test.cjs",
-    "test:browser": "node tests/browser.cjs && node tests/reload.cjs",
+    "test:browser": "node tests/browser.cjs && node tests/reload.cjs && node tests/folder-save.cjs",
     "package": "node scripts/package.cjs",
     "test:locales": "node tests/locale.cjs"
   },

@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "Ayarları kaydet"
   },
+  "readingFolder": {
+    "message": "Klasör okunuyor…"
+  },
+  "savingSettings": {
+    "message": "Ayarlar kaydediliyor…"
+  },
+  "saveCancelled": {
+    "message": "Klasör seçimi iptal edildi. Ayarlar kaydedilmedi."
+  },
   "saved": {
     "message": "Kaydedildi"
   },

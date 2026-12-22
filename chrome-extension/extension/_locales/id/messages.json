@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "Simpan setelan"
   },
+  "readingFolder": {
+    "message": "Membaca folder…"
+  },
+  "savingSettings": {
+    "message": "Menyimpan pengaturan…"
+  },
+  "saveCancelled": {
+    "message": "Pemilihan folder dibatalkan. Pengaturan tidak disimpan."
+  },
   "saved": {
     "message": "Tersimpan"
   },

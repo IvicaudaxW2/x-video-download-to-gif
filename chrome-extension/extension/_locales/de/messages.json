@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "Speichern"
   },
+  "readingFolder": {
+    "message": "Ordner wird gelesen…"
+  },
+  "savingSettings": {
+    "message": "Einstellungen werden gespeichert…"
+  },
+  "saveCancelled": {
+    "message": "Ordnerauswahl abgebrochen. Die Einstellungen wurden nicht gespeichert."
+  },
   "saved": {
     "message": "Gespeichert"
   },

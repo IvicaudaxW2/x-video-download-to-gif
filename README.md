@@ -1,47 +1,49 @@
-# x-video-download-to-gif
+# LoopPerch · X 视频转 GIF | X Video to GIF
 
-**在 X 视频播放器上右键，直接转为 GIF。** LoopPerch 是一个 Chrome 扩展，转换在本机完成。仓库也包含 Windows 图形界面和 Python 命令行工具。
+**想把视频里的那几秒发给朋友？** 在 X（Twitter）视频上右键，选择「转为 GIF」。可以截取最长 30 秒，整个转换在 Chrome 本机完成，无需上传视频。
 
-**English** · Right-click an X video to turn a short clip into a GIF on your device. Pick the time range and adjust the width and frame rate.
+Right-click an X video and choose **Convert to GIF**. Pick up to 30 seconds and turn the clip into a GIF in Chrome, without uploading the video.
 
-## LoopPerch · X 视频转 GIF 和媒体下载
+**[从 Chrome 应用商店安装 · Add to Chrome](https://chromewebstore.google.com/detail/loopperch/ekfmhmcefdbbapkgfnnjchkcicmkdfoc)** · **[GitHub 下载 0.5.1 · Download](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.5.1)** · [使用说明 · Guide](chrome-extension/README.md) · [隐私政策 · Privacy](docs/loopperch-privacy.md)
 
-**[从 Chrome 应用商店安装 LoopPerch · Add to Chrome](https://chromewebstore.google.com/detail/loopperch/ekfmhmcefdbbapkgfnnjchkcicmkdfoc)**
+![LoopPerch 小黄鸟演示在 X 播放器右键选择「转为 GIF」 · Right-click an X video to convert it to GIF](docs/screenshots/loopperch-video-to-gif.png)
 
-安装后刷新已打开的 X 页面，在视频上点右键，选择「转为 GIF」。如果已加载 GitHub 版，请先停用它，避免出现重复菜单。
+## 第一次使用 · Quick start
 
-[GitHub 下载 0.5.0](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.5.0) · [扩展源码和设置说明](chrome-extension/README.md) · [隐私政策](docs/loopperch-privacy.md)
+安装后刷新已打开的 X 页面。选一个视频试试右键菜单，同一条帖子里的图片、动图和视频也可以单独勾选或一起下载。
 
-**0.5.0** 可以从一条帖子里勾选想保存的媒体，给 GIF 设置目标大小，也能在导出动图时保留完整 MP4。商店版与 GitHub 版的发布时间可能不同。手动更新时，解压新版替换原扩展目录，在 `chrome://extensions` 重新加载并刷新 X 页面。
+Refresh open X tabs after installing. Right-click a video to try the menu. For a post with several photos, GIFs or videos, use **Choose media…** to pick files or **Download all post media** to save them all.
 
-**LoopPerch 0.5.0** · Right-click an X (Twitter) video to turn up to 30 seconds into a GIF. Select individual attachments, set a target GIF size and optionally keep the full MP4. Store availability may differ from GitHub. To update an unpacked copy, replace its files, reload it in `chrome://extensions` and refresh X.
-
-| 视频右键菜单 | 批量保存结果 |
+| 视频右键菜单 · Video menu | 批量保存结果 · Saved GIFs |
 | --- | --- |
-| ![黑色右键菜单，包含 Convert to GIF、Download MP4 和 Download all post media](docs/screenshots/right-click-menu.png) | ![LoopPerch 下载面板显示四个 GIF 已保存](docs/screenshots/saved-gifs.png) |
+| ![视频右键菜单，包含 Convert to GIF、Download MP4 和 Choose media](docs/screenshots/right-click-menu.png) | ![LoopPerch 下载面板显示四个 GIF 已保存](docs/screenshots/saved-gifs.png) |
 
-右键菜单和下载结果使用合成测试素材演示。
+菜单和下载结果使用合成测试素材演示。
 
-### 从 GitHub 手动安装（可选）
+### 从 GitHub 手动安装 · Install from GitHub
 
-1. 下载 Release 中的 `loopperch-chrome.zip`，可与同页的 `loopperch-SHA256SUMS.txt` 核对 SHA-256 后解压。
-2. 打开 `chrome://extensions`，开启「开发者模式」。
-3. 点击「加载未打包的扩展程序」，选择包含 `manifest.json` 的文件夹，然后刷新 X 页面。
+商店和 GitHub 的版本可能不同，请只启用一个版本。0.5.1 改进了下载文件夹设置，选好文件夹后点一次「保存设置」即可。
+
+1. 在 [Release](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.5.1) 下载并解压 `loopperch-chrome.zip`。可用同页的 `loopperch-SHA256SUMS.txt` 核对 SHA-256。
+2. 打开 `chrome://extensions`，开启「开发者模式」，点击「加载未打包的扩展程序」。
+3. 选择包含 `manifest.json` 的文件夹，然后刷新 X 页面。更新时用新版文件替换原目录中的文件，点击「重新加载」并刷新 X。
+
+Unzip `loopperch-chrome.zip`. Enable **Developer mode** at `chrome://extensions`, click **Load unpacked** and select the folder containing `manifest.json`. To update, replace the files and reload the extension. Refresh X and keep only one copy enabled.
 
 ![Chrome 扩展页面已开启开发者模式，左上角显示加载未打包的扩展程序按钮](docs/screenshots/load-unpacked.png)
 
-### 把 X 短视频片段转成 GIF
+### 调整 GIF 大小和画质 · GIF settings
 
-- **从播放器右键直接发起**。在 X 视频上点击「转为 GIF」，短视频可以直接在本机转换并保存。
-- **只截想分享的几秒**。长视频可选取最长 30 秒的片段，调整宽度和帧率来控制 GIF 的清晰度、流畅度和体积。
-- **在本机完成转换**。关闭弹窗后仍可继续处理，完成后保存到指定文件夹。
+- 如果聊天软件限制附件大小，可以设置 GIF 目标大小。LoopPerch 会尝试降低分辨率和帧率，保留你选中的时间段。
+- 想同时留一份原视频，可以在设置里勾选保存完整 MP4。关掉弹窗后，转换会继续。
+- 扩展界面提供简体中文、繁体中文、英文等 13 种语言和地区版本。
 
-扩展也支持保存原生动图、图片和 MP4，以及批量保存单帖媒体。界面支持包括简体中文、繁体中文和英文在内的 13 种语言和地区版本。
+Set a target GIF size and optionally keep the full original MP4. LoopPerch can reduce dimensions and frame rate while keeping your selected time range. The interface supports 13 locales.
 
 <details>
-<summary>查看下载和 GIF 设置</summary>
+<summary>查看下载位置、大小限制和保留 MP4 的设置 · View settings</summary>
 
-![LoopPerch 设置页，包含下载位置、文件大小上限、图片尺寸、GIF 宽度和帧率](docs/screenshots/settings.png)
+![LoopPerch 设置示例，自定义 GIF 体积目标并同时保存原始 MP4](docs/screenshots/settings.png)
 
 </details>
 
@@ -49,7 +51,7 @@
 
 ## Windows GUI 和 Python CLI
 
-原有的 Windows 和 Python 工具基于 `yt-dlp`，会把 `x.com` 链接转换成 `twitter.com`，并处理 Markdown 中的下划线转义。
+仓库也提供独立的 Windows 图形界面和 Python 命令行工具。两者基于 `yt-dlp`，会把 `x.com` 链接转换成 `twitter.com`，并处理 Markdown 中的下划线转义。
 
 ### 安装
 

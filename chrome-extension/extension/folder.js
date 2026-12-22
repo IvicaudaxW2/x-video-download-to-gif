@@ -25,6 +25,7 @@ globalThis.LoopFolder = (() => {
 
   async function choose() {
     const handle = await showDirectoryPicker({id:'loopperch-downloads', startIn:'downloads', ...readWrite});
+    if (!(await permitted(handle))) throw new DOMException('Folder access denied', 'NotAllowedError');
     await put(handle);
     return handle;
   }

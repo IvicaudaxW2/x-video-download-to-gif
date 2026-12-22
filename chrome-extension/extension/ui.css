@@ -25,3 +25,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .app-header,.summary,.section-heading,.input-row{flex-wrap:wrap}
 .input-row input{width:auto;flex:1}
 .settings-block label{min-width:0}
+#settings-fields{display:contents}

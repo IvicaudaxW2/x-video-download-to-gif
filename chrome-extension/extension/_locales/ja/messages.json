@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "設定を保存"
   },
+  "readingFolder": {
+    "message": "フォルダを読み込んでいます…"
+  },
+  "savingSettings": {
+    "message": "設定を保存しています…"
+  },
+  "saveCancelled": {
+    "message": "フォルダの選択をキャンセルしました。設定は保存されていません。"
+  },
   "saved": {
     "message": "保存しました"
   },

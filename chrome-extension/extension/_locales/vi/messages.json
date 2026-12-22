@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "Lưu cài đặt"
   },
+  "readingFolder": {
+    "message": "Đang đọc thư mục…"
+  },
+  "savingSettings": {
+    "message": "Đang lưu cài đặt…"
+  },
+  "saveCancelled": {
+    "message": "Đã hủy chọn thư mục. Cài đặt chưa được lưu."
+  },
   "saved": {
     "message": "Đã lưu"
   },

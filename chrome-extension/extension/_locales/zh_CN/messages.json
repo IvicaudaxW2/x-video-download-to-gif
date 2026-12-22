@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "保存设置"
   },
+  "readingFolder": {
+    "message": "正在读取文件夹…"
+  },
+  "savingSettings": {
+    "message": "正在保存设置…"
+  },
+  "saveCancelled": {
+    "message": "已取消选择文件夹，设置未保存。"
+  },
   "saved": {
     "message": "已保存"
   },

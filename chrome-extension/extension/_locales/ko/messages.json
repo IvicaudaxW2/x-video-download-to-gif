@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "설정 저장"
   },
+  "readingFolder": {
+    "message": "폴더를 읽는 중…"
+  },
+  "savingSettings": {
+    "message": "설정을 저장하는 중…"
+  },
+  "saveCancelled": {
+    "message": "폴더 선택이 취소되어 설정이 저장되지 않았습니다."
+  },
   "saved": {
     "message": "저장됨"
   },

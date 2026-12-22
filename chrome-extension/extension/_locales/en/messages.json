@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "Save settings"
   },
+  "readingFolder": {
+    "message": "Reading folder…"
+  },
+  "savingSettings": {
+    "message": "Saving settings…"
+  },
+  "saveCancelled": {
+    "message": "Folder selection canceled. Settings were not saved."
+  },
   "saved": {
     "message": "Saved"
   },

@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "Salvar configurações"
   },
+  "readingFolder": {
+    "message": "Lendo a pasta…"
+  },
+  "savingSettings": {
+    "message": "Salvando as configurações…"
+  },
+  "saveCancelled": {
+    "message": "Seleção de pasta cancelada. As configurações não foram salvas."
+  },
   "saved": {
     "message": "Salvo"
   },

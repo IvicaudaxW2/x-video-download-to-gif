@@ -110,6 +110,15 @@
   "saveSettings": {
     "message": "儲存設定"
   },
+  "readingFolder": {
+    "message": "正在讀取資料夾…"
+  },
+  "savingSettings": {
+    "message": "正在儲存設定…"
+  },
+  "saveCancelled": {
+    "message": "已取消選擇資料夾，設定未儲存。"
+  },
   "saved": {
     "message": "已儲存"
   },

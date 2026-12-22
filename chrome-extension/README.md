@@ -2,9 +2,11 @@
 
 **在 X 播放器的右键菜单选「转为 GIF」**（英文界面为 **Convert to GIF**），即可把普通短视频转成动图。可以直接转换短视频，也可以只选取想分享的几秒，按需调整宽度和帧率。转换在浏览器本机完成，关闭弹窗后仍会继续，完成后保存到指定文件夹。
 
-## LoopPerch 0.5.0
+## LoopPerch 0.5.1
 
-[下载 GitHub 版及校验文件](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.5.0) · [Chrome 应用商店](https://chromewebstore.google.com/detail/loopperch/ekfmhmcefdbbapkgfnnjchkcicmkdfoc)
+选好下载文件夹后，点一次「保存设置」即可。如果目录仍在读取，扩展会等它准备好，再显示「已保存」。
+
+[下载 GitHub 版及校验文件](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.5.1) · [Chrome 应用商店](https://chromewebstore.google.com/detail/loopperch/ekfmhmcefdbbapkgfnnjchkcicmkdfoc)
 
 - 原有右键菜单中的「下载本帖全部媒体」保持立即批量保存。多项媒体还可点击「选择下载…」，勾选想保存的几项。单击某项自己的保存按钮仍然只保存该项。
 - 在设置中可以开启「下载 GIF 时同时保存完整的原始 MP4」。两份文件共用一次媒体读取，随后分别保存，分别显示进度。取消一项不会取消另外一项。选择每次询问位置时会有两次保存对话框。
@@ -12,7 +14,9 @@
 - 在时间线右键选好媒体后，若信息尚未到齐，插件会在原有等待时间内自动复查当前页。找不到可用文件时在原页提示，未接入外部解析。主动选取媒体或需要裁剪长视频时，仍会打开原有面板。
 - 支持简体中文、繁体中文、英文、日文、韩文、西班牙文、巴西葡萄牙文、法文、德文、意大利文、印度尼西亚文、越南文和土耳其文。仍然从右键菜单操作，无需新增权限。
 
-## LoopPerch 0.5.0 · X video to GIF
+## LoopPerch 0.5.1 · X video to GIF
+
+After choosing a folder, click **Save settings** once. LoopPerch waits for the folder to be ready and confirms when your settings are saved.
 
 When media details arrive late, LoopPerch checks the current page again within the original timeout. The right-click workflow stays in place. No third-party resolver or new permission is required. LoopPerch includes 13 interface locales.
 
