@@ -7,3 +7,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .settings-block>label:not(.radio-option),.settings-grid label{display:grid;gap:5px}
 .settings-block .help{margin-top:8px}
 #folder-controls .text-button+#restore-folder{margin-inline-start:16px}
+
+/* LoopPerch panel: let the post thumbnails stay in focus. */
+:root{--blue:#174ad5;--line:#d7e0ef;--muted:#52647e;color:#13214a;background:#fafbff}
+.brand{width:29px;height:29px;vertical-align:-6px;margin-right:9px}
+.primary:hover{background:#123bb1}.icon-button{background:#e8efff}
+.app-header h1{font-weight:760}
+.pick-tile{position:relative;align-self:start;cursor:pointer}
+.pick{position:absolute;top:3px;left:3px;width:19px;height:19px;accent-color:var(--blue);box-shadow:0 0 0 2px #fff;border-radius:3px;cursor:pointer}
+.pick-tile:has(:checked) .preview{outline:3px solid var(--blue);outline-offset:-3px}
+.pick-tile:hover .preview{border-color:var(--blue)}
+#post-heading{flex-wrap:wrap;gap:6px 12px;position:sticky;top:0;background:#fafbff;padding-block:10px;z-index:2}
+#post-title{margin-right:auto}
+#save-all{background:#ffdf54;color:#13214a;padding:6px 10px;white-space:normal}
+#save-all:disabled{cursor:default;background:#e7edf7}
+.clip input{min-width:0}.clip span{flex:none}
+.app-header,.summary,.section-heading,.input-row{flex-wrap:wrap}
+.input-row input{width:auto;flex:1}
+.settings-block label{min-width:0}

@@ -2,7 +2,7 @@ importScripts('i18n.js','core.js');
 const Core=XGifCore;
 const t=lpText;
 const ACTIVE_STATES = new Set(['queued', 'fetching', 'encoding', 'saving']);
-const MENU = Object.freeze({save:'xgif-save', batch:'xgif-batch', gif:'xgif-convert', photo:'xgif-photo'});
+const MENU = Object.freeze({save:'xgif-save', batch:'xgif-batch', choose:'xgif-choose', gif:'xgif-convert', photo:'xgif-photo'});
 const pendingContextActions = new Set();
 let storageChain=Promise.resolve(), creatingOffscreen;
 function serial(work) { const result=storageChain.then(work,work); storageChain=result.catch(()=>{}); return result; }
@@ -33,6 +33,8 @@ function waitForPostMedia(postId, tabId, matches, timeout=6500) {
   return new Promise((resolve, reject) => {
     function cleanup() {
       clearTimeout(timer);
+      clearTimeout(recheck);
+      clearTimeout(lastCheck);
       chrome.storage.onChanged.removeListener(onChanged);
     }
     function found(post) {
@@ -53,8 +55,15 @@ function waitForPostMedia(postId, tabId, matches, timeout=6500) {
       cleanup();
       reject(error);
     });
-    chrome.tabs.sendMessage(tabId, {type:'READ_POST_MEDIA', postId}, {frameId:0})
-      .then(post => found(Core.cleanPost(post))).catch(() => {});
+    function requestPage(rescan) {
+      chrome.tabs.sendMessage(tabId, {type:'READ_POST_MEDIA', postId, rescan}, {frameId:0})
+        .then(post => found(Core.cleanPost(post))).catch(()=>{});
+    }
+    // A JSON text node can change silently after the first lookup. Check locally
+    // inside the existing deadline, stopping both timers on any successful match.
+    const recheck=setTimeout(()=>requestPage(true),Math.min(1100,timeout/2));
+    const lastCheck=setTimeout(()=>requestPage(true),timeout-Math.min(1000,timeout/4));
+    requestPage(false);
   });
 }
 
@@ -75,22 +84,26 @@ async function queueMedia(post, item, {format, start, end, tabId} = {}) {
     format:config.format, filename:Core.filename(post,item,config.format),
     status:'queued', progress:0, detail:t('queued'), createdAt:Date.now(), updatedAt:Date.now(), tabId, saveMode:config.saveMode,
   };
+  // One source, two independent jobs with their own download and cancel states.
+  const pair = config.format==='gif' && config.keepMp4;
+  const companion = pair ? {...job,id:crypto.randomUUID(),format:'mp4',filename:Core.filename(post,item,'mp4')} : null;
+  const pending = pair ? [job,companion] : [job];
   await ensureOffscreen();
   await serial(async () => {
     const {jobs} = await state();
     const active = jobs.filter(entry => ACTIVE_STATES.has(entry.status));
-    if (active.length >= 12) throw new Error(t('queueLimit'));
-    if (active.some(entry => entry.postId === post.id && entry.itemId === item.id && entry.format === config.format)) {
+    if (active.length+pending.length > 12) throw new Error(t('queueLimit'));
+    if (active.some(entry => entry.postId === post.id && entry.itemId === item.id && pending.some(next=>next.format===entry.format))) {
       throw new Error(t('duplicate'));
     }
     const recent = jobs.filter(entry => !ACTIVE_STATES.has(entry.status)).slice(-35);
-    await chrome.storage.session.set({jobs:[...recent, ...active, job]});
+    await chrome.storage.session.set({jobs:[...recent, ...active, ...pending]});
   });
   try {
-    const ack = await chrome.runtime.sendMessage({target:'offscreen', type:'ENQUEUE', job:{...job,item,config,start,end,locale:chrome.i18n.getUILanguage()}});
+    const ack = await chrome.runtime.sendMessage({target:'offscreen', type:'ENQUEUE', job:{...job,item,config,start,end,locale:chrome.i18n.getUILanguage()},companion});
     if (!ack?.ok) throw new Error(ack?.error || t('connection'));
   } catch (error) {
-    await updateJob(job.id, {status:'error', detail:error.message});
+    for(const next of pending) await updateJob(next.id, {status:'error', detail:error.message});
     throw error;
   }
   return job;
@@ -120,8 +133,9 @@ async function showOnPage(tabId, text, settings=false) {
   } catch { return false; }
 }
 
-async function openPicker(tabId, postId, format, itemId) {
+async function openPicker(tabId, postId, format, itemId, choose=false) {
   const params = new URLSearchParams({panel:'1', post:postId, source:String(tabId), format});
+  if (choose) params.set('choose','1');
   if (itemId) params.set('item', itemId);
   await chrome.tabs.create({url:chrome.runtime.getURL(`app.html?${params}`)});
 }
@@ -139,7 +153,7 @@ async function handleContextMenu(info, tab, context) {
   const selection = {
     index,
     gifIndex:click.gifIndex,
-    gifGrid:command===MENU.batch ? click.gifGrid : null,
+    gifGrid:[MENU.batch,MENU.choose].includes(command) ? click.gifGrid : null,
     type:wantsPhoto ? 'photo' : click.type,
     mediaUrl:Core.mediaURL(info.srcUrl) || click.mediaUrl,
     poster:Core.imageURL(info.srcUrl) || click.poster,
@@ -181,6 +195,27 @@ function directGifBatch(postId, selection) {
 async function downloadContextMedia(tabId, postId, command, selection, photo) {
   const format = command === MENU.gif ? 'gif' : 'auto';
   if (!postId) { await showOnPage(tabId,t('missingPost')); return; }
+  if (command===MENU.choose) {
+    let found=await storedPost(postId);
+    if (!found || (!found.downloadDisabled && found.items.length<2)) {
+      found=await waitForPostMedia(postId,tabId,p=>p.downloadDisabled || p.items.length>1,selection.gifGrid?2000:6500);
+    }
+    // A cold grid can arrive before post metadata. Never replace a restriction
+    // or a newer post while passing the verified grid to the picker.
+    if (!found && selection.gifGrid) {
+      const grid=directGifBatch(postId,selection);
+      if (grid) found=await serial(async()=>{
+        const {posts}=await state();
+        if(posts[postId])return posts[postId];
+        const entries=Object.entries(posts).sort((a,b)=>b[1].seenAt-a[1].seenAt).slice(0,99);
+        await chrome.storage.session.set({posts:{...Object.fromEntries(entries),[postId]:{...grid,tabId,seenAt:Date.now()}}});
+        return grid;
+      });
+    }
+    if (found?.downloadDisabled && !found.items.length) return showOnPage(tabId,t('downloadBlocked'));
+    if (!found?.items.length) return showOnPage(tabId,t('awaitMedia'));
+    return openPicker(tabId,postId,'auto',null,true);
+  }
   const cached = await storedPost(postId);
   let post = cached;
   const match = candidate => Core.selectContextItem(candidate, selection,
@@ -215,7 +250,9 @@ async function downloadContextMedia(tabId, postId, command, selection, photo) {
     post ||= Core.cleanPost({id:postId, items:[item]});
   }
   if (!post?.items.length) {
-    if (!(await showOnPage(tabId, t('awaitMedia'))) && postId) await openPicker(tabId, postId, format);
+    // A closed or detached source tab cannot receive a status message.
+    // Do not open an empty picker in a different tab.
+    await showOnPage(tabId, t('awaitMedia'));
     return;
   }
 
@@ -326,8 +363,14 @@ async function handle(message,sender) {
   if (type==='START_BATCH') {
     const post=await listMedia(String(message.postId));if(!post)throw new Error(t('noMedia'));
     const results=[];
+    // Never queue an unselected item, including one that arrived after render.
+    const clips=Array.isArray(message.clips)?message.clips:[];
+    const byId=new Map(clips.map(c=>[c?.itemId,c]));
+    if (!clips.length || byId.size!==clips.length ||
+        clips.some(c=>post.items.filter(item=>item.id===c?.itemId).length!==1)) throw new Error(t('chooseMissing'));
     for(const item of post.items){
-      const clip=Array.isArray(message.clips)?message.clips.find(c=>c.itemId===item.id):null;
+      const clip=byId.get(item.id);
+      if(!clip) continue;
       try{const job=await queueMedia(post,item,{format:message.format,start:clip?.start,end:clip?.end});results.push({index:item.index,ok:true,id:job.id});}
       catch(error){results.push({index:item.index,ok:false,error:error.message});}
     }

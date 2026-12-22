@@ -1,6 +1,6 @@
 Subject: convert X video to GIF from its right-click menu.
-Icon: the original paper bird in bright yellow (#FFE865) on a blue tile (#1E65F5).
-      The body uses a GIF cutout at 32 px and above, with a wing fold at 16 px.
+Icon: a round yellow bird with orange goggles on a blue tile.
+      Source artwork and the four icon sizes are in artwork/round-bird.
 Palette: paper #F8FAFC, ink #20323F, pine #17423A, pale green #E8F2ED,
         border #D3E2DA.
 Type: Segoe UI and Microsoft YaHei, 22px heading, 14px body, 12px metadata.

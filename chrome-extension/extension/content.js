@@ -317,7 +317,7 @@
     if (context.type === 'photo') commands.push(['xgif-photo','downloadImage']);
     else if (context.type === 'animated_gif') commands.push(['xgif-save','downloadGif']);
     else commands.push(['xgif-convert','convertGif'],['xgif-save','downloadMp4']);
-    let batch, grid;
+    let batch, choose, grid;
 
     const group = document.createElement('div');
     group.className = 'xgif-site-actions';
@@ -339,7 +339,7 @@
         const verified = verifySelection(context,selectionAnchor);
         if (!verified) { showStatus(t('postChanged')); return; }
         if (!verified.postId) { showStatus(t('missingPost')); return; }
-        if (command==='xgif-batch' && grid && !posts.has(verified.postId)) {
+        if ((command==='xgif-batch'||command==='xgif-choose') && grid && !posts.has(verified.postId)) {
           const fresh = gifGrid(verified,selectionAnchor.article);
           if (!fresh || JSON.stringify(fresh.items)!==JSON.stringify(grid.items)) {
             showStatus(t('postChanged'));
@@ -367,6 +367,8 @@
       if (!post && !grid) grid = gifGrid(context,selectionAnchor.article);
       const available = post ? post.items.length > 1 : !!grid;
       if (available && !batch) batch = appendCommand('xgif-batch','downloadAll');
+      if (available && !choose) choose = appendCommand('xgif-choose','chooseMedia');
+      if (!available && choose) { choose.remove(); choose=null; }
       if (!available && batch) { batch.remove(); batch = null; }
     };
     refreshBatch();
@@ -419,7 +421,7 @@
     if (message.type === 'READ_POST_MEDIA') {
       const post = posts.get(message.postId);
       // A partial post can be present without the clicked attachment.
-      window.postMessage({source:'xgif-replay-v1', postId:message.postId}, location.origin);
+      window.postMessage({source:'xgif-replay-v1', postId:message.postId, rescan:message.rescan===true}, location.origin);
       respond(post || null);
     }
     if (message.type === 'SHOW_CONTEXT_STATUS') {

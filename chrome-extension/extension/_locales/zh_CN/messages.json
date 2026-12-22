@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "LoopPerch"
+    "message": "LoopPerch - X 推特视频转 GIF 与多媒体文件下载"
   },
   "extDescription": {
-    "message": "右键把 X 视频转为 GIF，全程在 Chrome 本机处理。支持将 GIF、MP4 和图片保存到指定文件夹。"
+    "message": "下载 X GIF 动图、MP4 和图片。在推特（Twitter）视频上右键，选取最长 30 秒的片段转为 GIF，支持多选、控制文件大小和本机转换。"
   },
   "settings": {
     "message": "设置"
@@ -213,10 +213,10 @@
     "message": "LoopPerch 与当前 X 页面失去连接，请刷新页面后重试。"
   },
   "awaitMedia": {
-    "message": "暂未获取到可下载的媒体，请点进帖子重试。"
+    "message": "暂时没找到这项媒体的可下载文件。"
   },
   "missingPost": {
-    "message": "未能识别这条帖子，请点进帖子重试。"
+    "message": "暂时无法确认这项媒体属于哪条帖子。"
   },
   "postChanged": {
     "message": "页面已切换，请重新右键选择媒体。"
@@ -346,5 +346,44 @@
   },
   "privacyIndependent": {
     "message": "LoopPerch 是独立扩展，与 X Corp 无隶属关系。"
+  },
+  "gifSize": {
+    "message": "GIF 文件大小"
+  },
+  "noTarget": {
+    "message": "不限制目标大小"
+  },
+  "customKB": {
+    "message": "自定义（KB）"
+  },
+  "limitKB": {
+    "message": "上限（50–100000 KB）"
+  },
+  "targetHint": {
+    "message": "为达到目标，可能会降低画面尺寸和帧率。如果仍然超出上限，请缩短片段。"
+  },
+  "keepMp4": {
+    "message": "下载 GIF 时同时保存完整的原始 MP4"
+  },
+  "chooseMedia": {
+    "message": "选择下载…"
+  },
+  "clearPick": {
+    "message": "取消全选"
+  },
+  "pickAll": {
+    "message": "全选"
+  },
+  "savePicked": {
+    "message": "下载所选（$1）"
+  },
+  "pickItem": {
+    "message": "选择第 $1 项"
+  },
+  "optimizing": {
+    "message": "正在优化至 $1 KB 以内（第 $2 次）…"
+  },
+  "targetMissed": {
+    "message": "GIF 仍超过 $1 KB，请缩短片段或调高上限。"
   }
 }

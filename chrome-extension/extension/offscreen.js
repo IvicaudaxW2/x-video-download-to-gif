@@ -101,13 +101,30 @@ function workerCall(worker,data,transfer,signal) {
   });
 }
 async function encode(job,blob,signal) {
+  // Decimal KB matches common upload limits. Never truncate the requested time range.
+  const target=job.config.targetKB*1000;
+  let width=job.config.width||1280, fps=job.config.fps;
+  for(let attempt=0;attempt<6;attempt++){
+    signal.throwIfAborted();
+    if(attempt) await progress(job,'encoding',0,t('optimizing',job.config.targetKB,attempt+1));
+    const result=await encodePass(job,blob,signal,{width,fps,target,attempt});
+    if(result.blob)return result.blob;
+    if(!target)throw adjustable(t('overOutput'));
+    const next=Core.smallerGif(result.width,fps,result.estimate,target);
+    if(next.width===result.width && next.fps===fps)break;
+    width=next.width;
+    fps=next.fps;
+  }
+  throw adjustable(t('targetMissed',job.config.targetKB));
+}
+async function encodePass(job,blob,signal,options) {
   const video=document.createElement('video');video.muted=true;video.preload='auto';video.playsInline=true;
   const source=URL.createObjectURL(blob),worker=new Worker(chrome.runtime.getURL('encoder-worker.js'),{type:'module'});
   document.body.append(video);
   try {
     const loaded=waitEvent(video,'loadeddata','error',signal);video.src=source;video.load();await loaded;
-    const plan=Core.clipPlan(video.duration,job.start,job.end,job.config);
-    const [width,height]=Core.outputSize(video.videoWidth,video.videoHeight,job.config.width);
+    const plan=Core.clipPlan(video.duration,job.start,job.end,{...job.config,fps:options.fps});
+    const [width,height]=Core.outputSize(video.videoWidth,video.videoHeight,options.width);
     const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
     const context=canvas.getContext('2d',{willReadFrequently:true});
     await workerCall(worker,{type:'INIT'},[],signal);
@@ -115,19 +132,23 @@ async function encode(job,blob,signal) {
     for(let frame=0;frame<plan.frames;frame++) {
       check(job.id);
       if(Date.now()-started>240000)throw adjustable(t('timeout'));
-      const time=Math.min(plan.start+frame/job.config.fps,Math.max(0,video.duration-0.001));
+      const time=Math.min(plan.start+frame/options.fps,Math.max(0,video.duration-0.001));
       if(Math.abs(video.currentTime-time)>0.0001||video.readyState<2) {
         const seeked=waitEvent(video,'seeked','error',signal);video.currentTime=time;await seeked;
       }
       context.drawImage(video,0,0,width,height);
       const pixels=context.getImageData(0,0,width,height).data;
-      const delay=(Math.min(plan.end,plan.start+(frame+1)/job.config.fps)-(plan.start+frame/job.config.fps))*1000;
-      await workerCall(worker,{type:'FRAME',width,height,delay,pixels:pixels.buffer},[pixels.buffer],signal);
-      if(frame%3===0||frame===plan.frames-1) await progress(job,'encoding',(frame+1)/plan.frames*100,t('downloadingGif'));
+      const frameDelay=Core.gifFrameDelay(plan,frame,options.fps);
+      const ack=await workerCall(worker,{type:'FRAME',width,height,delay:frameDelay,pixels:pixels.buffer},[pixels.buffer],signal);
+      if(ack.bytes>100*Core.MiB && !options.target)throw adjustable(t('overOutput'));
+      if(options.target && ack.bytes>options.target)
+        return {width,estimate:ack.bytes*plan.frames/(frame+1)};
+      if(frame%3===0||frame===plan.frames-1) await progress(job,'encoding',(frame+1)/plan.frames*100,options.attempt?t('optimizing',job.config.targetKB,options.attempt+1):t('downloadingGif'));
     }
     const result=await workerCall(worker,{type:'FINISH'},[],signal);
+    if(options.target && result.bytes.byteLength>options.target)return {width,estimate:result.bytes.byteLength};
     if(result.bytes.byteLength>100*Core.MiB)throw adjustable(t('overOutput'));
-    return new Blob([result.bytes],{type:'image/gif'});
+    return {blob:new Blob([result.bytes],{type:'image/gif'})};
   } finally {worker.terminate();video.removeAttribute('src');video.load();video.remove();URL.revokeObjectURL(source);}
 }
 async function runQueue() {
@@ -142,7 +163,9 @@ async function runQueue() {
         const folder = job.config.saveMode==='folder' ? await LoopFolder.get() : null;
         if (job.config.saveMode==='folder' && !(await LoopFolder.permitted(folder))) throw adjustable(t('folderAccess'));
         await progress(job,'fetching',0,t('readingMedia'));
-        const original=await fetchMedia(job,controller.signal);clearTimeout(deadline);
+        const original=job.shared?.blob || await fetchMedia(job,controller.signal);
+        if(job.shared) job.shared.blob=original;
+        clearTimeout(deadline);
         deadline=setTimeout(()=>controller.abort(),300000);
         check(job.id);
         let output=original;
@@ -172,7 +195,16 @@ async function runQueue() {
 }
 chrome.runtime.onMessage.addListener((message,sender,respond)=> {
   if(message?.target!=='offscreen'||sender.id!==chrome.runtime.id)return false;
-  if(message.type==='ENQUEUE'){queue.push(message.job);respond({ok:true});runQueue();return false;}
+  if(message.type==='ENQUEUE'){
+    const job=message.job;
+    if(message.companion){
+      // These objects live only in this queue. The MP4 uses the same source Blob.
+      const shared={};
+      queue.push({...job,shared},{...message.companion,shared,item:job.item,locale:job.locale,
+        config:{...job.config,format:'mp4',keepMp4:false}});
+    }else queue.push(job);
+    respond({ok:true});runQueue();return false;
+  }
   if(message.type==='CANCEL'){cancelled.add(message.id);if(active?.id===message.id)active.controller.abort();}
   if(message.type==='RELEASE'){const url=blobs.get(message.id);if(url)URL.revokeObjectURL(url);blobs.delete(message.id);}
   respond({ok:true});return false;

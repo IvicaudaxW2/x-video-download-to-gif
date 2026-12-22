@@ -42,14 +42,25 @@ function decodeGif(filename,minFrames=10){
     const generated=spawnSync(openssl,['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-subj','/CN=video.twimg.com','-days','2'],{encoding:'utf8',env:{...process.env,MSYS_NO_PATHCONV:'1'}});
     if(generated.status!==0)throw new Error('Set OPENSSL_PATH to generate the local HTTPS test certificate. '+generated.stderr);
   }
-  let flakyRequests=0, deniedRequests=0;
+  let flakyRequests=0, deniedRequests=0, pairReads=0;
+  const big=spawnSync(ffmpeg,['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=480x320:rate=15','-t','2.4','-c:v','libx264','-pix_fmt','yuv420p','-movflags','frag_keyframe+empty_moov','-f','mp4','pipe:1']);
+  assert.equal(big.status,0);
   const server=https.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)},(request,response)=>{
+    if(request.url.includes('/paired.mp4')){
+      pairReads++;
+      response.writeHead(200,{'content-type':'video/mp4','content-length':big.stdout.length,'access-control-allow-origin':'*'});
+      response.end(big.stdout);return;
+    }
     if(request.url.includes('flaky.mp4') && ++flakyRequests===1){response.writeHead(503,{'access-control-allow-origin':'*'});response.end();return;}
     if(request.url.includes('denied')){if(request.url.includes('denied.mp4'))deniedRequests++;response.writeHead(403,{'access-control-allow-origin':'*'});response.end('expired');return;}
     if(request.url.includes('oversize') && !request.url.includes('name=small')){
       const bytes=Buffer.alloc(2*1024*1024);
       response.writeHead(200,{'content-type':request.url.startsWith('/media/')?'image/png':'video/mp4','content-length':bytes.length,'access-control-allow-origin':'*'});
       response.end(bytes);return;
+    }
+    if(request.url.includes('_thumb/')){
+      response.writeHead(200,{'content-type':'image/png','content-length':original.length,'access-control-allow-origin':'*'});
+      response.end(original);return;
     }
     if(request.url.startsWith('/media/')){
       const bytes=new URL(request.url,'https://pbs.twimg.com').searchParams.get('name')==='orig'?original:preview;
@@ -64,7 +75,7 @@ function decodeGif(filename,minFrames=10){
   try{
     let worker=context.serviceWorkers()[0];if(!worker)worker=await context.waitForEvent('serviceworker');
     const id=new URL(worker.url()).host,base=`chrome-extension://${id}`;
-    assert.equal(await worker.evaluate(()=>chrome.i18n.getMessage('extName')),'LoopPerch');
+    assert.equal(await worker.evaluate(()=>chrome.i18n.getMessage('extName')),'LoopPerch - X GIF Downloader & Video to GIF');
     assert.equal(await worker.evaluate(()=>chrome.i18n.getMessage('queuedCount',['3'])),'Queued 3 item(s).');
     const control=await context.newPage();await control.goto(`${base}/app.html?panel=1`);
     const keeper=await context.newPage();
@@ -234,7 +245,7 @@ function decodeGif(filename,minFrames=10){
     const [feedMP4]=await waitDownloads(1,1);
     assert.deepEqual([feedMP4.postId,feedMP4.format],[exactPosterId,'mp4']);
     await menu(feed,feed.locator('#other-overlay'),'Download MP4');
-    await feed.getByText('Could not identify this post. Open the post and try again.').waitFor({timeout:3000});
+    await feed.getByText('Could not identify this post.').waitFor({timeout:3000});
     assert.equal(await worker.evaluate(async()=>(await chrome.storage.session.get('jobs')).jobs.length),2);
     pass('inline JSON and a unique poster recover a linkless feed video without selecting its neighbor');
     // Simulate the alternate origin seen on X. A lookalike origin and
@@ -392,7 +403,7 @@ function decodeGif(filename,minFrames=10){
     await secondGifOverlay.click({button:'right'});
     const gifMenu=x.getByRole('menu',{name:'Site media actions'});
     await gifMenu.getByRole('menuitem',{name:'Download GIF',exact:true}).waitFor();
-    assert.deepEqual(await gifMenu.getByRole('menuitem').allTextContents(),['Copy Gif Address','Download GIF','Download all post media']);
+    assert.deepEqual(await gifMenu.getByRole('menuitem').allTextContents(),['Copy Gif Address','Download GIF','Download all post media','Choose media…']);
     await gifMenu.screenshot({path:path.join(out,'integrated-gif-menu.png')});
     await gifMenu.getByRole('menuitem',{name:'Copy Gif Address'}).click();
     assert.equal(await x.locator('body').getAttribute('data-site-click'),'Copy Gif Address');
@@ -410,7 +421,7 @@ function decodeGif(filename,minFrames=10){
     await control.goto(`${base}/app.html?panel=1&post=${mixedPost}`);await control.locator('.media-row').nth(2).waitFor();
     await x.getByRole('img',{name:'Media 2',exact:true}).click({button:'right'});
     await gifMenu.getByRole('menuitem',{name:'Download MP4',exact:true}).waitFor();
-    assert.deepEqual(await gifMenu.getByRole('menuitem').allTextContents(),['Copy video address','Copy link at current time','Post Video','Convert to GIF','Download MP4','Download all post media']);
+    assert.deepEqual(await gifMenu.getByRole('menuitem').allTextContents(),['Copy video address','Copy link at current time','Post Video','Convert to GIF','Download MP4','Download all post media','Choose media…']);
     await x.setViewportSize({width:1280,height:800});
     await x.screenshot({path:path.join(out,'video-to-gif.png')});
     await gifMenu.getByRole('menuitem',{name:'Download MP4',exact:true}).click();
@@ -454,7 +465,11 @@ function decodeGif(filename,minFrames=10){
     const video=await context.newPage();await video.goto(`https://x.com/i/status/${videoPost}`);
     await panel.goto(`${base}/app.html?panel=1&post=${videoPost}`);await panel.locator('.media-row').waitFor();
     await panel.locator('.media-row button').click();await panel.waitForFunction(()=>document.querySelectorAll('.job.done').length===5,{},{timeout:90000});
-    pass('ordinary short video converts to GIF by default');
+    const fullClip=await panel.evaluate(async()=>{const{jobs}=await chrome.storage.session.get('jobs');return(await chrome.downloads.search({id:jobs.at(-1).downloadId}))[0].filename;});
+    const decodedClip=spawnSync(ffmpeg,['-hide_banner','-i',fullClip,'-f','null','-'],{encoding:'utf8'});
+    assert.equal(decodedClip.status,0,decodedClip.stderr);
+    assert.match(decodedClip.stderr,/Duration: 00:00:01\.25/);
+    pass('ordinary short video converts to GIF by default and preserves duration');
     await panel.locator('[data-field="start"]').fill('0.25');await panel.locator('[data-field="end"]').fill('0.75');await panel.locator('.media-row button').click();
     await panel.waitForFunction(()=>document.querySelectorAll('.job.done').length===6,{},{timeout:60000});
     const cropped=await panel.evaluate(async()=>{const{jobs}=await chrome.storage.session.get('jobs');return(await chrome.downloads.search({id:jobs.at(-1).downloadId}))[0].filename;});
@@ -542,10 +557,10 @@ function decodeGif(filename,minFrames=10){
 
     await timeline.goto(`https://x.com/home?post=${detailOnlyPost}`);
     const status = timeline.locator('.xgif-status');
-    const unavailableMessage = 'No downloadable media found yet. Open the post and try again.';
+    const unavailableMessage = 'No downloadable file found for this item.';
     const [timelineTab] = await worker.evaluate(url=>chrome.tabs.query({url}),timeline.url());
     await worker.evaluate(tab=>handleContextMenu({menuItemId:'xgif-save',pageUrl:tab.url},tab,{}),timelineTab);
-    await status.getByText('Could not identify this post. Open the post and try again.',{exact:true}).waitFor();
+    await status.getByText('Could not identify this post.',{exact:true}).waitFor();
     pass('right-click with no identifiable post shows the media-unavailable message');
 
     await timeline.reload();
@@ -647,7 +662,7 @@ function decodeGif(filename,minFrames=10){
     await lateGrid.evaluate(async()=>{await window.loadTestMedia();await window.loadTestMedia();});
     await batchButton(lateGrid).waitFor({timeout:3000});
     assert.equal(await batchButton(lateGrid).count(),1);
-    assert.deepEqual(await lateGrid.getByRole('menuitem').allTextContents(),['Copy Gif Address','Download GIF',allLabel]);
+    assert.deepEqual(await lateGrid.getByRole('menuitem').allTextContents(),['Copy Gif Address','Download GIF',allLabel,'Choose media…']);
     pass('late metadata appends one batch action to an already open menu without a second click');
     await lateGrid.close();
 
@@ -689,6 +704,165 @@ function decodeGif(filename,minFrames=10){
     assert.equal(await worker.evaluate(async()=> (await chrome.storage.session.get('jobs')).jobs.length),0);
     pass('late download restrictions take precedence over a direct GIF grid');
 
+    await worker.evaluate(async()=>{ await chrome.storage.local.remove('settings');await chrome.storage.session.set({jobs:[]}); });
+    const coldSelect=await context.newPage();
+    await worker.evaluate(async id=>{
+      const {posts}=await chrome.storage.session.get('posts');delete posts[id];
+      await chrome.storage.session.set({posts});
+    },directGifPost);
+    await coldSelect.goto('https://x.com/i/status/'+directGifPost+'?layout=gif-grid');
+    await rightGif(coldSelect);
+    const coldOpen=context.waitForEvent('page',{timeout:8500});
+    await coldSelect.getByRole('menuitem',{name:'Choose media…'}).click();
+    const coldPanel=await coldOpen;
+    await coldPanel.locator('.pick').nth(3).waitFor({timeout:5000});
+    await coldPanel.locator('#toggle-all').click();
+    assert.equal(await coldPanel.locator('.pick:checked').count(),4);
+    await coldPanel.locator('#toggle-all').click();
+    assert.equal(await coldPanel.locator('.pick:checked').count(),0);
+    await coldPanel.close();await coldSelect.close();
+    pass('cold four-GIF grid opens selector, select all and clear without downloading');
+    // A JSON block already seen by the observer is completed without a childList mutation.
+    const fallback=await context.newPage();
+    const replayId='850010001001001';
+    const unrelatedId='850010001001002';
+    await fallback.goto('https://x.com/home?post='+replayId);
+    await fallback.evaluate(()=>{
+      const script=document.createElement('script');
+      script.type='application/json'; script.id='late-embed';script.textContent='{}';
+      document.head.append(script);
+      window.retryCount=0;
+      window.addEventListener('message',e=>{if(e.data?.source==='xgif-replay-v1'&&e.data.rescan)window.retryCount++});
+    });
+    const pageCount=context.pages().length;
+    const originUrl=fallback.url();
+    await menu(fallback,fallback.getByRole('img',{name:'Media 1',exact:true}),'Convert to GIF');
+    await fallback.evaluate(data=>{
+      document.querySelector('#late-embed').firstChild.data=JSON.stringify(data);
+    },[fixture(unrelatedId),fixture(replayId)]);
+    const [silent]=await waitDownloads(0,1);
+    assert.deepEqual([silent.postId,silent.index,silent.format],[replayId,1,'gif']);
+    assert.equal(await fallback.evaluate(()=>window.retryCount),1);
+    assert.equal(await worker.evaluate(async id=>!!(await chrome.storage.session.get('posts')).posts[id],unrelatedId),false);
+    assert.equal(context.pages().length,pageCount);
+    assert.equal(fallback.url(),originUrl);
+    const [silentFile]=await worker.evaluate(id=>chrome.downloads.search({id}),silent.downloadId);
+    decodeGif(silentFile.filename);
+    pass('one silent local retry recovers late embedded JSON for the clicked post only without navigation');
+    if(process.env.LOOPPERCH_STRESS==='1'){
+      for(let i=0;i<10;i++){
+        const id=String(851001000100010+i);
+        const url='https://x.com/home?post='+id;
+        await fallback.goto(url);
+        await fallback.evaluate(()=>{
+          const node=document.createElement('script');
+          node.type='application/json';node.textContent='{}'; node.id='retry-json';document.head.append(node);
+        });
+        await menu(fallback,fallback.getByRole('img',{name:'Media 1',exact:true}),'Convert to GIF');
+        if(i===4 || i===9) await fallback.waitForTimeout(2700);
+        await fallback.evaluate(data=>{document.getElementById('retry-json').firstChild.data=JSON.stringify(data);},fixture(id));
+        const [job]=await waitDownloads(i+1,1);
+        assert.deepEqual([job.postId,job.index,job.format],[id,1,'gif']);
+        assert.equal(context.pages().length,pageCount);
+        assert.equal(fallback.url(),url);
+        const [file]=await worker.evaluate(id=>chrome.downloads.search({id}),job.downloadId);
+        decodeGif(file.filename);
+      }
+      assert.equal(await worker.evaluate(async()=> (await chrome.storage.session.get('jobs')).jobs.length),11);
+      pass('10 consecutive timeline conversions with late metadata produce exactly 10 more decoded GIFs without navigation');
+    }
+    await fallback.goto('https://x.com/home?post='+blockedGifPost+'&layout=gif-grid');
+    await worker.evaluate(async id=>{
+      const {posts}=await chrome.storage.session.get('posts');delete posts[id];
+      await chrome.storage.session.set({posts,jobs:[]});
+    },blockedGifPost);
+    await fallback.evaluate(data=>{
+      const wrapper=document.createElement('div'), node=document.createElement('script');
+      node.type='application/json';node.textContent=JSON.stringify(data);wrapper.append(node);
+      const conflicting=node.cloneNode(true);
+      conflicting.textContent=node.textContent.replace('"allow_download":false','"allow_download":true');
+      wrapper.append(conflicting);document.body.append(wrapper);
+    },fixture(blockedGifPost));
+    await rightGif(fallback,1);
+    await fallback.getByRole('menuitem',{name:'Download GIF',exact:true}).click();
+    await fallback.locator('.xgif-status').getByText('Downloads are disabled for this media.',{exact:true}).waitFor({timeout:6000});
+    assert.equal(await worker.evaluate(async()=> (await chrome.storage.session.get('jobs')).jobs.length),0);
+    pass('quiet recovery respects late restrictions and queues no files');
+    await fallback.close();
+
+    const gone=await context.newPage();
+    const gonePost='861010101010101';
+    await gone.goto('https://x.com/home?post='+gonePost);
+    const [goneTab]=await worker.evaluate(url=>chrome.tabs.query({url}),gone.url());
+    const waiting=worker.evaluate(({tab,id})=>handleContextMenu(
+      {menuItemId:'xgif-convert',pageUrl:tab.url},tab,{postId:id,type:'video',index:1}),{tab:goneTab,id:gonePost});
+    await gone.locator('.xgif-status').waitFor({timeout:4000});
+    await gone.close();
+    const openTabs=context.pages().map(p=>p.url()).sort();
+    await waiting;
+    assert.deepEqual(context.pages().map(p=>p.url()).sort(),openTabs);
+    assert.equal(await worker.evaluate(async()=> (await chrome.storage.session.get('jobs')).jobs.length),0);
+    pass('closing the original tab while metadata is missing opens no empty picker or job');
+    const newFeed=await context.newPage();
+    await newFeed.goto(base+'/app.html');
+    newFeed.setDefaultTimeout(7500);
+    await newFeed.goto('https://x.com/i/status/'+postId+'?layout=gif-grid');
+    await newFeed.getByRole('button',{name:'GIF controls 2',exact:true}).click({button:'right'});
+    const openSelect=context.waitForEvent('page');
+    await newFeed.getByRole('menuitem',{name:'Choose media…'}).click();
+    const picker=await openSelect;
+    await picker.locator('.pick').nth(3).waitFor();
+    assert.equal(await picker.locator('#save-all').isDisabled(),true);
+    await picker.locator('.pick').nth(0).check();
+    await picker.locator('.pick').nth(2).check();
+    await picker.setViewportSize({width:650,height:900});
+    await picker.waitForFunction(()=>[...document.images].every(img=>img.complete));
+    await picker.screenshot({path:path.join(out,'choose-preview.png'),fullPage:true});
+    await picker.getByRole('button',{name:'Download selected (2)'}).click();
+    const selected=await waitDownloads(0,2);
+    assert.deepEqual(selected.map(i=>i.index),[1,3]);
+    pass('choose from a right-click: only GIFs 1 and 3 saved');
+    const bad=await picker.evaluate(id=>chrome.runtime.sendMessage({type:'START_BATCH',postId:id,clips:[{itemId:'stale'}]}),postId);
+    assert.equal(bad.ok,false);
+    assert.equal(await worker.evaluate(async()=> (await chrome.storage.session.get('jobs')).jobs.length),2);
+    pass('stale selection cannot download unrelated items');
+    await picker.close();
+    await options.reload();
+    await options.locator('#keep-mp4').check();
+    await options.locator('#target-preset').selectOption('custom');
+    await options.locator('#target-kb').fill('140');
+    await options.locator('[type=submit]').click();
+    await options.getByText('Saved',{exact:true}).waitFor();
+    await options.reload();
+    await options.waitForFunction(()=>document.querySelector('#keep-mp4').checked);
+    assert.equal(await options.locator('#target-kb').inputValue(),'140');
+    await options.setViewportSize({width:680,height:960});
+    await options.screenshot({path:path.join(out,'settings-preview.png'),fullPage:true});
+    pass('original MP4 option and custom target survive reload');
+    const customId='1234500000000055555';
+    await worker.evaluate(async id=>{
+      const {posts}=await chrome.storage.session.get('posts');
+      posts[id]={id,author:'fixture',items:[{id:'one',type:'video',index:1,duration:2.4,url:'https://video.twimg.com/ext_tw_video/paired.mp4'}]};
+      await chrome.storage.session.set({posts,jobs:[]});
+    },customId);
+    await panel.goto(base+'/app.html?panel=1&post='+customId);
+    await panel.locator('[data-field=start]').fill('0.2');
+    await panel.locator('[data-field=end]').fill('2');
+    await panel.locator('.media-row button').click();
+    const duo=await waitDownloads(0,2);
+    assert.equal(pairReads,1);
+    assert.deepEqual(duo.map(job=>job.format),['gif','mp4']);
+    const paths=await panel.evaluate(list=>Promise.all(list.map(async j=>(await chrome.downloads.search({id:j.downloadId}))[0].filename)),duo);
+    assert.equal(Buffer.compare(fs.readFileSync(paths[1]),big.stdout),0);
+    pass('GIF and byte-identical full MP4 share one source request');
+    const bytes=fs.readFileSync(paths[0]);
+    assert.ok(bytes.length<=140000);
+    assert.ok(bytes.readUInt16LE(6)<480);
+    const decoded=spawnSync(ffmpeg,['-v','error','-i',paths[0],'-f','framemd5','-'],{encoding:'utf8'});
+    assert.equal(decoded.status,0);
+    const count=decoded.stdout.split('\n').filter(l=>l.startsWith('0,')).length;
+    assert.ok(count>=8);
+    pass('optimized GIF decodes under 140 KB: '+bytes.length+' bytes, '+bytes.readUInt16LE(6)+' px, '+count+' frames');
     await options.setViewportSize({width:1280,height:800});
     await options.evaluate(()=>window.scrollTo(0,0));
     await options.screenshot({path:path.join(out,'settings.png')});

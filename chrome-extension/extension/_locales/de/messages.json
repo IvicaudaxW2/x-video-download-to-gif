@@ -1,0 +1,389 @@
+{
+  "extName": {
+    "message": "LoopPerch - X GIFs herunterladen und Videos in GIFs umwandeln"
+  },
+  "extDescription": {
+    "message": "Per Rechtsklick bis zu 30 Sekunden eines X-Videos (Twitter) in ein GIF umwandeln. GIFs, MP4 und Bilder lokal speichern."
+  },
+  "settings": {
+    "message": "Einstellungen"
+  },
+  "back": {
+    "message": "Zurück zu Downloads"
+  },
+  "privacy": {
+    "message": "Datenschutz"
+  },
+  "panelIntro": {
+    "message": "Rechtsklick auf ein X-Video, um ein GIF zu erstellen."
+  },
+  "postUrl": {
+    "message": "Link zum X-Beitrag"
+  },
+  "read": {
+    "message": "Laden"
+  },
+  "openPanel": {
+    "message": "In neuem Tab öffnen"
+  },
+  "openPost": {
+    "message": "Auf X öffnen"
+  },
+  "initialNotice": {
+    "message": "Medien auf X rechts anklicken oder Link einfügen."
+  },
+  "saveAll": {
+    "message": "Alle herunterladen"
+  },
+  "progress": {
+    "message": "Downloads"
+  },
+  "clearFinished": {
+    "message": "Erledigte entfernen"
+  },
+  "localOnly": {
+    "message": "Lokale Verarbeitung."
+  },
+  "defaultFormat": {
+    "message": "Standardformat im Panel"
+  },
+  "gifOptions": {
+    "message": "GIF-Größe und Bildrate"
+  },
+  "gifWidth": {
+    "message": "Max. Breite (px)"
+  },
+  "fps": {
+    "message": "Bilder pro Sekunde"
+  },
+  "gifHint": {
+    "message": "128 bis 1280 px. 0 behält die Originalbreite bis 1280 px bei. Kürzere Clips oder weniger Bilder verkleinern die Datei."
+  },
+  "imageOptions": {
+    "message": "Bildgröße"
+  },
+  "imageEdge": {
+    "message": "Lange Seite (px)"
+  },
+  "imageHint": {
+    "message": "0 für Originalgröße, 256 bis 4096 zum Verkleinern."
+  },
+  "limits": {
+    "message": "Dateigröße"
+  },
+  "sourceLimit": {
+    "message": "Max. Quelldatei (MiB)"
+  },
+  "limitsHint": {
+    "message": "Pro Video oder Foto. GIFs sind auf 100 MiB begrenzt."
+  },
+  "location": {
+    "message": "Speicherort"
+  },
+  "chromeFolder": {
+    "message": "Chrome-Downloads"
+  },
+  "chosenFolder": {
+    "message": "Gewählter Ordner"
+  },
+  "askFolder": {
+    "message": "Immer nachfragen"
+  },
+  "chooseFolder": {
+    "message": "Ordner wählen…"
+  },
+  "noneFolder": {
+    "message": "Kein Ordner"
+  },
+  "folderHelp": {
+    "message": "Nach einem Neustart kann Chrome erneut um Zugriff bitten."
+  },
+  "restoreFolder": {
+    "message": "Zugriff erneuern"
+  },
+  "folderAccess": {
+    "message": "In den Einstellungen einen Ordner wählen oder Zugriff erneuern."
+  },
+  "folderFailure": {
+    "message": "Speichern fehlgeschlagen. Rechte und Speicherplatz prüfen."
+  },
+  "saveSettings": {
+    "message": "Speichern"
+  },
+  "saved": {
+    "message": "Gespeichert"
+  },
+  "invalidSettings": {
+    "message": "Grenzwerte der Felder prüfen."
+  },
+  "gif": {
+    "message": "GIF"
+  },
+  "mp4": {
+    "message": "MP4"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "animation": {
+    "message": "GIF"
+  },
+  "image": {
+    "message": "Bild"
+  },
+  "downloadMedia": {
+    "message": "Medium herunterladen"
+  },
+  "downloadMp4": {
+    "message": "MP4 herunterladen"
+  },
+  "downloadGif": {
+    "message": "GIF herunterladen"
+  },
+  "downloadImage": {
+    "message": "Bild herunterladen"
+  },
+  "downloadAll": {
+    "message": "Alle Medien des Beitrags laden"
+  },
+  "convertGif": {
+    "message": "In GIF umwandeln"
+  },
+  "extensionActions": {
+    "message": "LoopPerch-Downloads"
+  },
+  "downloadingMp4": {
+    "message": "MP4 wird geladen…"
+  },
+  "downloadingGif": {
+    "message": "GIF wird geladen…"
+  },
+  "downloadingImage": {
+    "message": "Bild wird geladen…"
+  },
+  "queued": {
+    "message": "Vorgemerkt"
+  },
+  "queuedCount": {
+    "message": "Vorgemerkt · $1"
+  },
+  "queuedItem": {
+    "message": "Element $1 vorgemerkt"
+  },
+  "itemError": {
+    "message": "Element $1 — $2"
+  },
+  "readingMedia": {
+    "message": "Medium wird gelesen…"
+  },
+  "readingSize": {
+    "message": "$1 MiB werden gelesen…"
+  },
+  "saving": {
+    "message": "Speichern…"
+  },
+  "finished": {
+    "message": "Datei gespeichert"
+  },
+  "canceled": {
+    "message": "Abgebrochen"
+  },
+  "cancel": {
+    "message": "Abbrechen"
+  },
+  "sizeVideo": {
+    "message": "Video mit $1 MiB. Grenze von $2 MiB in den Einstellungen erhöhen."
+  },
+  "sizeImage": {
+    "message": "Bild mit $1 MiB. Grenze von $2 MiB in den Einstellungen erhöhen."
+  },
+  "sizeUnknown": {
+    "message": "$1 überschreitet $2 MiB. Grenze in den Einstellungen erhöhen."
+  },
+  "sourceHardLimit": {
+    "message": "Datei mit $1 MiB. Maximal 256 MiB möglich."
+  },
+  "overOutput": {
+    "message": "GIF über 100 MiB. Breite, Bildrate oder Dauer reduzieren."
+  },
+  "invalidLink": {
+    "message": "Gültigen Link zu einem X-Beitrag eingeben."
+  },
+  "refreshPage": {
+    "message": "Verbindung zu X verloren. Seite neu laden."
+  },
+  "awaitMedia": {
+    "message": "Keine herunterladbare Datei gefunden."
+  },
+  "missingPost": {
+    "message": "Beitrag nicht eindeutig erkannt."
+  },
+  "postChanged": {
+    "message": "Seite hat sich geändert. Erneut rechts klicken."
+  },
+  "downloadBlocked": {
+    "message": "Download für dieses Medium deaktiviert."
+  },
+  "findingMedia": {
+    "message": "Suche nach Medien…"
+  },
+  "retryFetch": {
+    "message": "Verbindung unterbrochen. Neuer Versuch…"
+  },
+  "connectionFailed": {
+    "message": "Server nicht erreichbar. Später erneut versuchen."
+  },
+  "waitPost": {
+    "message": "Warte auf Medien. Beitrag auf X öffnen und bei Bedarf anmelden."
+  },
+  "noMedia": {
+    "message": "Keine Medien gefunden. Laden abwarten und erneut versuchen."
+  },
+  "mediaCount": {
+    "message": "Medien · $1"
+  },
+  "mediaNumber": {
+    "message": "Element $1"
+  },
+  "mediaPreview": {
+    "message": "Vorschau für Element $1"
+  },
+  "duration": {
+    "message": "$1 s"
+  },
+  "unknownTime": {
+    "message": "Dauer unbekannt"
+  },
+  "to": {
+    "message": "bis"
+  },
+  "seconds": {
+    "message": "s"
+  },
+  "start": {
+    "message": "Start von Element $1"
+  },
+  "end": {
+    "message": "Ende von Element $1"
+  },
+  "full": {
+    "message": "Videoende"
+  },
+  "selectItem": {
+    "message": "Medien auswählen."
+  },
+  "selectClip": {
+    "message": "Bis zu 30 Sekunden wählen."
+  },
+  "chooseMissing": {
+    "message": "Medium nicht verfügbar. Seite neu laden."
+  },
+  "byType": {
+    "message": "Je nach Medientyp"
+  },
+  "gifMode": {
+    "message": "GIF · $1 · $2 fps"
+  },
+  "originalGif": {
+    "message": "Original bis 1280 px"
+  },
+  "mp4Mode": {
+    "message": "MP4 · Ganzes Video"
+  },
+  "connection": {
+    "message": "LoopPerch für die Verbindung neu öffnen."
+  },
+  "queueLimit": {
+    "message": "Zu viele Aufträge. Bitte warten."
+  },
+  "duplicate": {
+    "message": "Schon vorgemerkt."
+  },
+  "fetchError": {
+    "message": "Abruf fehlgeschlagen ($1). Seite neu laden."
+  },
+  "invalidMedia": {
+    "message": "Adresse oder Format nicht unterstützt."
+  },
+  "timeout": {
+    "message": "Zeit abgelaufen. Kürzeren Clip wählen."
+  },
+  "decode": {
+    "message": "Lesefehler. Original herunterladen."
+  },
+  "interrupted": {
+    "message": "Download unterbrochen. Erneut versuchen."
+  },
+  "restart": {
+    "message": "Chrome neu gestartet. Download erneut starten."
+  },
+  "clipInvalid": {
+    "message": "Gültige Start- und Endzeit wählen."
+  },
+  "clipDuration": {
+    "message": "Dauer fehlt. Video auf X abspielen."
+  },
+  "tooManyFrames": {
+    "message": "Bildrate oder Dauer reduzieren."
+  },
+  "sourceDimensions": {
+    "message": "Abmessungen nicht erkannt."
+  },
+  "privacyWhat": {
+    "message": "LoopPerch liest Mediendaten auf offenen X-Seiten, ruft ausgewählte Dateien von X ab und verarbeitet GIFs und Bilder lokal."
+  },
+  "privacyAccount": {
+    "message": "Keine Passwortabfrage und kein Lesen von Cookies. X kann die aktuelle Sitzung nutzen."
+  },
+  "privacyTransfer": {
+    "message": "Keine Werbung oder Analyse. Links und Dateien werden nicht an externe Verarbeitungsdienste gesendet."
+  },
+  "privacyStorage": {
+    "message": "Einstellungen und Ordnerzugriff bleiben lokal gespeichert. Mediendaten und Warteschlange bleiben für die Sitzung erhalten. Dateien werden auf dem Gerät gespeichert."
+  },
+  "privacyPermissions": {
+    "message": "Berechtigungen ermöglichen Menüeinträge auf X, Abruf, lokale Verarbeitung und Speicherung. Chrome fragt nach Zugriff auf den gewählten Ordner."
+  },
+  "privacyIndependent": {
+    "message": "LoopPerch ist unabhängig von X Corp."
+  },
+  "gifSize": {
+    "message": "GIF-Dateigröße"
+  },
+  "noTarget": {
+    "message": "Ohne Ziel"
+  },
+  "customKB": {
+    "message": "Eigene Größe (KB)"
+  },
+  "limitKB": {
+    "message": "Grenze (50–100000 KB)"
+  },
+  "targetHint": {
+    "message": "Breite oder Bildrate können sinken. Bei Bedarf Clip kürzen."
+  },
+  "keepMp4": {
+    "message": "Auch die komplette Original-MP4 zum GIF speichern"
+  },
+  "chooseMedia": {
+    "message": "Medien auswählen…"
+  },
+  "clearPick": {
+    "message": "Auswahl aufheben"
+  },
+  "pickAll": {
+    "message": "Alle auswählen"
+  },
+  "savePicked": {
+    "message": "Auswahl laden ($1)"
+  },
+  "pickItem": {
+    "message": "Element $1 auswählen"
+  },
+  "optimizing": {
+    "message": "Ziel $1 KB (Versuch $2)…"
+  },
+  "targetMissed": {
+    "message": "GIF größer als $1 KB. Clip kürzen oder Grenze erhöhen."
+  }
+}

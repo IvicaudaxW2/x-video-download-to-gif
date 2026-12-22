@@ -67,7 +67,7 @@ test('photo requests use original size and exclude avatars, posters, and foreign
 });
 
 test('download settings migrate, clamp invalid sizing, and preserve image proportions',()=>{
-  assert.deepEqual(Core.settings({width:720,fps:15,format:'mp4'}),{format:'mp4',width:720,fps:15,imageEdge:0,sourceMiB:80,saveMode:'downloads',maxSeconds:30});
+  assert.deepEqual(Core.settings({width:720,fps:15,format:'mp4'}),{format:'mp4',width:720,fps:15,imageEdge:0,sourceMiB:80,saveMode:'downloads',keepMp4:false,targetKB:0,maxSeconds:30});
   assert.equal(Core.settings({width:333,imageEdge:1024,sourceMiB:150,saveMode:'folder'}).width,333);
   assert.equal(Core.settings({sourceMiB:999}).sourceMiB,80);
   assert.equal(Core.settings({imageEdge:100}).imageEdge,0);
@@ -96,10 +96,65 @@ test('match poster to the correct video by id across renditions',()=>{
 });
 test('Chrome locales have matching keys and replacement parameters',()=>{
   const en=require('../extension/_locales/en/messages.json');
-  for(const locale of ['zh_CN','zh_TW']){
+  for(const locale of require('node:fs').readdirSync(require('node:path').join(__dirname,'../extension/_locales'))){
     const localized=require(`../extension/_locales/${locale}/messages.json`);
     assert.deepEqual(Object.keys(localized),Object.keys(en));
     for(const key of Object.keys(en)) assert.deepEqual(localized[key].message.match(/\$\d+/g),en[key].message.match(/\$\d+/g),`${locale}.${key}`);
-    assert.match(localized.downloadingGif.message,/正在下[载載] GIF/);
+    if(locale.startsWith('zh'))assert.match(localized.downloadingGif.message,/正在下[载載] GIF/);
   }
+});
+
+test('safe defaults and bounded size targets',()=>{
+  assert.equal(Core.settings({}).keepMp4,false);
+  assert.equal(Core.settings({targetKB:1}).targetKB,0);
+  assert.equal(Core.settings({targetKB:5000,keepMp4:true}).targetKB,5000);
+  assert.equal(Core.settings({targetKB:100001}).targetKB,0);
+  assert.equal(Core.settings({keepMp4:'false'}).keepMp4,false);
+  assert.deepEqual(Core.smallerGif(60,5,300000,50000),{width:60,fps:5});
+  assert.ok(Core.smallerGif(480,12,10000000,1000000).width<480);
+});
+
+test('store metadata preserves natural search phrases in English and Simplified Chinese',()=>{
+  const manifest=require('../extension/manifest.json');
+  assert.equal(manifest.name,'__MSG_extName__');
+  assert.equal(manifest.description,'__MSG_extDescription__');
+  for(const [locale,terms] of Object.entries({
+    en:['X GIF Downloader','video to GIF','Twitter','MP4'],
+    zh_CN:['X GIF','推特视频转 GIF','动图','MP4','Twitter']
+  })){
+    const {extName,extDescription}=require('../extension/_locales/'+locale+'/messages.json');
+    assert.ok(extName.message.length<=75 && extDescription.message.length<=132);
+    const copy=(extName.message+' '+extDescription.message).toLowerCase();
+    for(const word of terms) assert.ok(copy.includes(word.toLowerCase()),locale+' / '+word);
+  }
+});
+
+test('offscreen messages follow all shipped interface locales and supported regional variants',async()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const root=path.join(__dirname,'../extension');
+  const ctx={chrome:{},fetch:async file=>({json:()=>require(path.join(root,file))})};
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'i18n.js'),'utf8'),ctx);
+  const variants={'en-US':'en','zh-Hant-HK':'zh_TW','zh-Hans':'zh_CN','tr-TR':'tr','es-ES':'es','pt-BR':'pt_BR','de-DE':'de','id-ID':'id','vi-VN':'vi','unsupported':'en'};
+  for(const lang of fs.readdirSync(path.join(root,'_locales')))variants[lang]=lang;
+  for(const [tag,lang] of Object.entries(variants)){
+    await ctx.lpSetLocale(tag);
+    const dict=require(path.join(root,'_locales',lang,'messages.json'));
+    for(const key of ['awaitMedia','sizeVideo','missingPost','downloadBlocked','retryFetch']){
+      assert.equal(ctx.lpText(key,11,22),dict[key].message.replace('$1','11').replace('$2','22'),tag+' '+key);
+    }
+  }
+});
+test('GIF frame delays follow the clip timeline without accumulating rounding errors',()=>{
+  for (const fps of [8,10,12,15,20]) {
+    const plan=Core.clipPlan(60,12,42,{...Core.DEFAULTS,fps});
+    let elapsed=0;
+    for(let i=0;i<plan.frames;i++){
+      elapsed+=Core.gifFrameDelay(plan,i,fps);
+      assert.ok(Math.abs(elapsed-1000*(i+1)/fps)<=5.001);
+    }
+    assert.equal(elapsed,30000);
+  }
+  assert.equal(Core.clipPlan(1,0.1,0.4,{...Core.DEFAULTS,fps:10}).frames,3);
+  assert.throws(()=>Core.clipPlan(1,1,1.05,Core.DEFAULTS));
+  assert.equal(Core.clipPlan(1,0,1.05,Core.DEFAULTS).frames,12);
 });

@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "LoopPerch"
+    "message": "LoopPerch - X GIF Downloader & Video to GIF"
   },
   "extDescription": {
-    "message": "Right-click an X video to turn it into a GIF in Chrome. Save GIFs, MP4s, and images to a folder you choose."
+    "message": "Right-click an X (Twitter) video to make a GIF from up to 30 seconds. Save GIFs, MP4s and photos locally. Choose a GIF size limit."
   },
   "settings": {
     "message": "Settings"
@@ -213,10 +213,10 @@
     "message": "LoopPerch lost its connection to this X page. Refresh the page and try again."
   },
   "awaitMedia": {
-    "message": "No downloadable media found yet. Open the post and try again."
+    "message": "No downloadable file found for this item."
   },
   "missingPost": {
-    "message": "Could not identify this post. Open the post and try again."
+    "message": "Could not identify this post."
   },
   "postChanged": {
     "message": "The page changed. Right-click the media again."
@@ -346,5 +346,44 @@
   },
   "privacyIndependent": {
     "message": "LoopPerch is an independent extension and is not affiliated with X Corp."
+  },
+  "gifSize": {
+    "message": "GIF file size"
+  },
+  "noTarget": {
+    "message": "No size target"
+  },
+  "customKB": {
+    "message": "Custom (KB)"
+  },
+  "limitKB": {
+    "message": "Limit (50–100,000 KB)"
+  },
+  "targetHint": {
+    "message": "For smaller files, LoopPerch can lower the width and frame rate. If the GIF still exceeds the limit, try a shorter clip."
+  },
+  "keepMp4": {
+    "message": "Also save the full original MP4 when saving a GIF"
+  },
+  "chooseMedia": {
+    "message": "Choose media…"
+  },
+  "clearPick": {
+    "message": "Clear selection"
+  },
+  "pickAll": {
+    "message": "Select all"
+  },
+  "savePicked": {
+    "message": "Download selected ($1)"
+  },
+  "pickItem": {
+    "message": "Select item $1"
+  },
+  "optimizing": {
+    "message": "Optimizing for $1 KB (pass $2)…"
+  },
+  "targetMissed": {
+    "message": "Could not fit the GIF within $1 KB. Shorten the clip or raise the limit."
   }
 }

@@ -1,0 +1,389 @@
+{
+  "extName": {
+    "message": "LoopPerch - Unduh GIF dari X dan ubah video menjadi GIF"
+  },
+  "extDescription": {
+    "message": "Klik kanan video X (Twitter) untuk membuat GIF hingga 30 detik. Simpan GIF, MP4, dan foto di perangkat Anda."
+  },
+  "settings": {
+    "message": "Setelan"
+  },
+  "back": {
+    "message": "Kembali ke unduhan"
+  },
+  "privacy": {
+    "message": "Privasi"
+  },
+  "panelIntro": {
+    "message": "Klik kanan video X untuk mengubahnya menjadi GIF."
+  },
+  "postUrl": {
+    "message": "Tautan postingan X"
+  },
+  "read": {
+    "message": "Muat"
+  },
+  "openPanel": {
+    "message": "Buka di tab baru"
+  },
+  "openPost": {
+    "message": "Buka di X"
+  },
+  "initialNotice": {
+    "message": "Klik kanan media di X atau tempel tautannya di sini."
+  },
+  "saveAll": {
+    "message": "Unduh semua"
+  },
+  "progress": {
+    "message": "Unduhan"
+  },
+  "clearFinished": {
+    "message": "Hapus yang selesai"
+  },
+  "localOnly": {
+    "message": "Diproses di perangkat ini."
+  },
+  "defaultFormat": {
+    "message": "Format bawaan panel"
+  },
+  "gifOptions": {
+    "message": "Ukuran dan laju bingkai GIF"
+  },
+  "gifWidth": {
+    "message": "Lebar maksimum (px)"
+  },
+  "fps": {
+    "message": "Bingkai per detik"
+  },
+  "gifHint": {
+    "message": "128–1280 px. Pilih 0 untuk lebar asli hingga 1280 px. Kurangi durasi atau laju bingkai untuk memperkecil file."
+  },
+  "imageOptions": {
+    "message": "Ukuran gambar"
+  },
+  "imageEdge": {
+    "message": "Sisi terpanjang (px)"
+  },
+  "imageHint": {
+    "message": "0 untuk ukuran asli atau 256–4096 untuk memperkecil gambar besar."
+  },
+  "limits": {
+    "message": "Batas ukuran file"
+  },
+  "sourceLimit": {
+    "message": "Maksimum per sumber (MiB)"
+  },
+  "limitsHint": {
+    "message": "Berlaku per video atau foto. GIF maksimal 100 MiB."
+  },
+  "location": {
+    "message": "Lokasi unduhan"
+  },
+  "chromeFolder": {
+    "message": "Unduhan Chrome"
+  },
+  "chosenFolder": {
+    "message": "Folder pilihan"
+  },
+  "askFolder": {
+    "message": "Selalu tanyakan"
+  },
+  "chooseFolder": {
+    "message": "Pilih folder…"
+  },
+  "noneFolder": {
+    "message": "Belum ada folder"
+  },
+  "folderHelp": {
+    "message": "Chrome mungkin meminta izin lagi setelah dimulai ulang."
+  },
+  "restoreFolder": {
+    "message": "Pulihkan akses"
+  },
+  "folderAccess": {
+    "message": "Pilih folder atau pulihkan akses di Setelan."
+  },
+  "folderFailure": {
+    "message": "Gagal menyimpan. Periksa izin dan ruang kosong."
+  },
+  "saveSettings": {
+    "message": "Simpan setelan"
+  },
+  "saved": {
+    "message": "Tersimpan"
+  },
+  "invalidSettings": {
+    "message": "Periksa batas di tiap kolom."
+  },
+  "gif": {
+    "message": "GIF"
+  },
+  "mp4": {
+    "message": "MP4"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "animation": {
+    "message": "GIF"
+  },
+  "image": {
+    "message": "Gambar"
+  },
+  "downloadMedia": {
+    "message": "Unduh media"
+  },
+  "downloadMp4": {
+    "message": "Unduh MP4"
+  },
+  "downloadGif": {
+    "message": "Unduh GIF"
+  },
+  "downloadImage": {
+    "message": "Unduh gambar"
+  },
+  "downloadAll": {
+    "message": "Unduh semua media di postingan"
+  },
+  "convertGif": {
+    "message": "Ubah ke GIF"
+  },
+  "extensionActions": {
+    "message": "Unduhan LoopPerch"
+  },
+  "downloadingMp4": {
+    "message": "Mengunduh MP4…"
+  },
+  "downloadingGif": {
+    "message": "Mengunduh GIF…"
+  },
+  "downloadingImage": {
+    "message": "Mengunduh gambar…"
+  },
+  "queued": {
+    "message": "Dalam antrean"
+  },
+  "queuedCount": {
+    "message": "Dalam antrean · $1"
+  },
+  "queuedItem": {
+    "message": "Item $1 masuk antrean"
+  },
+  "itemError": {
+    "message": "Item $1 — $2"
+  },
+  "readingMedia": {
+    "message": "Membaca media…"
+  },
+  "readingSize": {
+    "message": "Membaca $1 MiB…"
+  },
+  "saving": {
+    "message": "Menyimpan…"
+  },
+  "finished": {
+    "message": "File tersimpan"
+  },
+  "canceled": {
+    "message": "Dibatalkan"
+  },
+  "cancel": {
+    "message": "Batal"
+  },
+  "sizeVideo": {
+    "message": "Video $1 MiB. Naikkan batas $2 MiB di Setelan."
+  },
+  "sizeImage": {
+    "message": "Gambar $1 MiB. Naikkan batas $2 MiB di Setelan."
+  },
+  "sizeUnknown": {
+    "message": "$1 melebihi $2 MiB. Naikkan batas di Setelan."
+  },
+  "sourceHardLimit": {
+    "message": "File $1 MiB. Pilih file hingga 256 MiB."
+  },
+  "overOutput": {
+    "message": "GIF melebihi 100 MiB. Kurangi lebar, laju bingkai, atau durasi."
+  },
+  "invalidLink": {
+    "message": "Masukkan tautan postingan X yang valid."
+  },
+  "refreshPage": {
+    "message": "Koneksi ke X terputus. Muat ulang halaman."
+  },
+  "awaitMedia": {
+    "message": "File yang bisa diunduh tidak ditemukan."
+  },
+  "missingPost": {
+    "message": "Postingan tidak dapat dikenali."
+  },
+  "postChanged": {
+    "message": "Halaman berubah. Klik kanan lagi."
+  },
+  "downloadBlocked": {
+    "message": "Unduhan dinonaktifkan untuk media ini."
+  },
+  "findingMedia": {
+    "message": "Mencari media…"
+  },
+  "retryFetch": {
+    "message": "Koneksi terputus. Mencoba lagi…"
+  },
+  "connectionFailed": {
+    "message": "Gagal terhubung ke server. Coba lagi nanti."
+  },
+  "waitPost": {
+    "message": "Menunggu media. Buka postingan di X dan masuk bila diminta."
+  },
+  "noMedia": {
+    "message": "Media tidak ditemukan. Tunggu hingga termuat lalu coba lagi."
+  },
+  "mediaCount": {
+    "message": "Media · $1"
+  },
+  "mediaNumber": {
+    "message": "Item $1"
+  },
+  "mediaPreview": {
+    "message": "Pratinjau item $1"
+  },
+  "duration": {
+    "message": "$1 dtk"
+  },
+  "unknownTime": {
+    "message": "Durasi tidak diketahui"
+  },
+  "to": {
+    "message": "hingga"
+  },
+  "seconds": {
+    "message": "dtk"
+  },
+  "start": {
+    "message": "Awal item $1"
+  },
+  "end": {
+    "message": "Akhir item $1"
+  },
+  "full": {
+    "message": "Akhir video"
+  },
+  "selectItem": {
+    "message": "Pilih media."
+  },
+  "selectClip": {
+    "message": "Pilih hingga 30 detik."
+  },
+  "chooseMissing": {
+    "message": "Media tidak tersedia. Muat ulang halaman."
+  },
+  "byType": {
+    "message": "Sesuai jenis media"
+  },
+  "gifMode": {
+    "message": "GIF · $1 · $2 fps"
+  },
+  "originalGif": {
+    "message": "Asli hingga 1280 px"
+  },
+  "mp4Mode": {
+    "message": "MP4 · Video lengkap"
+  },
+  "connection": {
+    "message": "Buka kembali LoopPerch untuk menyambung."
+  },
+  "queueLimit": {
+    "message": "Terlalu banyak unduhan. Tunggu sebentar."
+  },
+  "duplicate": {
+    "message": "Sudah dalam antrean."
+  },
+  "fetchError": {
+    "message": "Permintaan gagal ($1). Muat ulang halaman."
+  },
+  "invalidMedia": {
+    "message": "Alamat atau jenis tidak didukung."
+  },
+  "timeout": {
+    "message": "Waktu habis. Pilih klip lebih pendek."
+  },
+  "decode": {
+    "message": "Gagal membaca media. Coba unduh file asli."
+  },
+  "interrupted": {
+    "message": "Unduhan terputus. Coba lagi."
+  },
+  "restart": {
+    "message": "Chrome dimulai ulang. Mulai ulang unduhan."
+  },
+  "clipInvalid": {
+    "message": "Pilih awal dan akhir yang valid."
+  },
+  "clipDuration": {
+    "message": "Durasi tidak diketahui. Putar video di X."
+  },
+  "tooManyFrames": {
+    "message": "Kurangi laju bingkai atau durasi."
+  },
+  "sourceDimensions": {
+    "message": "Dimensi tidak diketahui."
+  },
+  "privacyWhat": {
+    "message": "LoopPerch membaca informasi media di halaman X yang terbuka, meminta file pilihan dari X, serta memproses GIF dan gambar di perangkat Anda."
+  },
+  "privacyAccount": {
+    "message": "Tidak meminta kata sandi atau membaca cookie. X dapat menggunakan sesi Anda saat ini."
+  },
+  "privacyTransfer": {
+    "message": "Tanpa iklan atau analitik. Tautan dan file tidak dikirim ke layanan pemrosesan pihak ketiga."
+  },
+  "privacyStorage": {
+    "message": "Setelan dan izin folder disimpan secara lokal. Informasi media dan antrean hanya ada selama sesi berlangsung. File disimpan di perangkat."
+  },
+  "privacyPermissions": {
+    "message": "Izin digunakan untuk menambah menu di X, mengambil, memproses, dan menyimpan file. Izinkan akses ke folder pilihan melalui Chrome."
+  },
+  "privacyIndependent": {
+    "message": "LoopPerch tidak berafiliasi dengan X Corp."
+  },
+  "gifSize": {
+    "message": "Ukuran file GIF"
+  },
+  "noTarget": {
+    "message": "Tanpa target"
+  },
+  "customKB": {
+    "message": "Khusus (KB)"
+  },
+  "limitKB": {
+    "message": "Batas (50–100000 KB)"
+  },
+  "targetHint": {
+    "message": "Lebar atau laju bingkai dapat dikurangi. Jika masih terlalu besar, perpendek klip."
+  },
+  "keepMp4": {
+    "message": "Simpan juga MP4 asli lengkap bersama GIF"
+  },
+  "chooseMedia": {
+    "message": "Pilih media…"
+  },
+  "clearPick": {
+    "message": "Hapus pilihan"
+  },
+  "pickAll": {
+    "message": "Pilih semua"
+  },
+  "savePicked": {
+    "message": "Unduh pilihan ($1)"
+  },
+  "pickItem": {
+    "message": "Pilih item $1"
+  },
+  "optimizing": {
+    "message": "Mengoptimalkan ke $1 KB (percobaan $2)…"
+  },
+  "targetMissed": {
+    "message": "GIF melebihi $1 KB. Perpendek klip atau naikkan batas."
+  }
+}

@@ -1,0 +1,389 @@
+{
+  "extName": {
+    "message": "LoopPerch - X の動画を GIF に変換・メディア保存"
+  },
+  "extDescription": {
+    "message": "X（Twitter）の動画を右クリックして好きな場面を GIF に。複数選択、MP4 や画像の保存、GIF のサイズ調整もブラウザ内で行えます。"
+  },
+  "settings": {
+    "message": "設定"
+  },
+  "back": {
+    "message": "ダウンロードに戻る"
+  },
+  "privacy": {
+    "message": "プライバシーポリシー"
+  },
+  "panelIntro": {
+    "message": "X の動画を右クリックして GIF に変換。"
+  },
+  "postUrl": {
+    "message": "X のポストのリンク"
+  },
+  "read": {
+    "message": "読み込む"
+  },
+  "openPanel": {
+    "message": "タブで開く"
+  },
+  "openPost": {
+    "message": "ポストを開く"
+  },
+  "initialNotice": {
+    "message": "X のメディアを右クリックするか、ポストのリンクを貼り付けてください。"
+  },
+  "saveAll": {
+    "message": "すべて保存"
+  },
+  "progress": {
+    "message": "ダウンロード"
+  },
+  "clearFinished": {
+    "message": "完了した項目を消去"
+  },
+  "localOnly": {
+    "message": "この端末上で処理します。"
+  },
+  "defaultFormat": {
+    "message": "パネルの既定の形式"
+  },
+  "gifOptions": {
+    "message": "GIF のサイズとフレームレート"
+  },
+  "gifWidth": {
+    "message": "最大幅（px）"
+  },
+  "fps": {
+    "message": "フレームレート（fps）"
+  },
+  "gifHint": {
+    "message": "幅は 128～1280 px。0 は元の幅を維持します（最大 1280 px）。短い範囲や低い fps でファイルを小さくできます。"
+  },
+  "imageOptions": {
+    "message": "画像サイズ"
+  },
+  "imageEdge": {
+    "message": "長辺の上限（px）"
+  },
+  "imageHint": {
+    "message": "0 で原寸のまま保存。256～4096 を指定すると大きな画像を縮小します。"
+  },
+  "limits": {
+    "message": "ファイルサイズの上限"
+  },
+  "sourceLimit": {
+    "message": "入力ファイルの上限（MiB）"
+  },
+  "limitsHint": {
+    "message": "動画と画像の各ファイルに適用します。出力 GIF の上限は 100 MiB です。"
+  },
+  "location": {
+    "message": "保存先"
+  },
+  "chromeFolder": {
+    "message": "Chrome のダウンロード先"
+  },
+  "chosenFolder": {
+    "message": "指定フォルダ"
+  },
+  "askFolder": {
+    "message": "保存時に毎回確認"
+  },
+  "chooseFolder": {
+    "message": "フォルダを選択…"
+  },
+  "noneFolder": {
+    "message": "フォルダ未選択"
+  },
+  "folderHelp": {
+    "message": "再起動後にアクセス許可の更新が必要な場合があります。"
+  },
+  "restoreFolder": {
+    "message": "アクセスを再許可"
+  },
+  "folderAccess": {
+    "message": "設定でフォルダを選択するか、アクセスを再許可してください。"
+  },
+  "folderFailure": {
+    "message": "フォルダに書き込めません。アクセス権と空き容量を確認してください。"
+  },
+  "saveSettings": {
+    "message": "設定を保存"
+  },
+  "saved": {
+    "message": "保存しました"
+  },
+  "invalidSettings": {
+    "message": "設定欄の上限と下限を確認してください。"
+  },
+  "gif": {
+    "message": "GIF"
+  },
+  "mp4": {
+    "message": "MP4"
+  },
+  "video": {
+    "message": "動画"
+  },
+  "animation": {
+    "message": "GIF"
+  },
+  "image": {
+    "message": "画像"
+  },
+  "downloadMedia": {
+    "message": "メディアを保存"
+  },
+  "downloadMp4": {
+    "message": "MP4 を保存"
+  },
+  "downloadGif": {
+    "message": "GIF を保存"
+  },
+  "downloadImage": {
+    "message": "画像を保存"
+  },
+  "downloadAll": {
+    "message": "ポストのメディアをすべて保存"
+  },
+  "convertGif": {
+    "message": "GIF に変換"
+  },
+  "extensionActions": {
+    "message": "LoopPerch のダウンロード"
+  },
+  "downloadingMp4": {
+    "message": "MP4 をダウンロード中…"
+  },
+  "downloadingGif": {
+    "message": "GIF をダウンロード中…"
+  },
+  "downloadingImage": {
+    "message": "画像をダウンロード中…"
+  },
+  "queued": {
+    "message": "待機中"
+  },
+  "queuedCount": {
+    "message": "$1 件を追加しました。"
+  },
+  "queuedItem": {
+    "message": "項目 $1 を追加しました。"
+  },
+  "itemError": {
+    "message": "項目 $1：$2"
+  },
+  "readingMedia": {
+    "message": "メディアを読み込み中…"
+  },
+  "readingSize": {
+    "message": "$1 MiB 読み込み中…"
+  },
+  "saving": {
+    "message": "保存中…"
+  },
+  "finished": {
+    "message": "保存しました"
+  },
+  "canceled": {
+    "message": "キャンセル済み"
+  },
+  "cancel": {
+    "message": "キャンセル"
+  },
+  "sizeVideo": {
+    "message": "動画は $1 MiB です。上限は $2 MiB です。設定で上限を上げてください。"
+  },
+  "sizeImage": {
+    "message": "画像は $1 MiB です。上限は $2 MiB です。設定で上限を上げてください。"
+  },
+  "sizeUnknown": {
+    "message": "$1 は上限の $2 MiB を超えています。設定で上限を変更してください。"
+  },
+  "sourceHardLimit": {
+    "message": "ファイルは $1 MiB です。256 MiB 以下のファイルを選択してください。"
+  },
+  "overOutput": {
+    "message": "GIF が 100 MiB を超えました。幅、フレームレート、長さを調整してください。"
+  },
+  "invalidLink": {
+    "message": "有効な X のポストのリンクを入力してください。"
+  },
+  "refreshPage": {
+    "message": "X との接続が切れました。再読み込みしてください。"
+  },
+  "awaitMedia": {
+    "message": "ダウンロードできるファイルが見つかりません。"
+  },
+  "missingPost": {
+    "message": "このメディアの投稿を特定できませんでした。"
+  },
+  "postChanged": {
+    "message": "ページが変わりました。もう一度右クリックしてください。"
+  },
+  "downloadBlocked": {
+    "message": "このメディアはダウンロードできません。"
+  },
+  "findingMedia": {
+    "message": "メディアを検索中…"
+  },
+  "retryFetch": {
+    "message": "接続が切れました。再試行中…"
+  },
+  "connectionFailed": {
+    "message": "メディアサーバーに接続できません。後でお試しください。"
+  },
+  "waitPost": {
+    "message": "メディアを待っています。X でポストを開き、必要ならログインしてください。"
+  },
+  "noMedia": {
+    "message": "メディアがありません。ポストの表示後に再試行してください。"
+  },
+  "mediaCount": {
+    "message": "メディア · $1"
+  },
+  "mediaNumber": {
+    "message": "項目 $1"
+  },
+  "mediaPreview": {
+    "message": "項目 $1 のプレビュー"
+  },
+  "duration": {
+    "message": "$1 秒"
+  },
+  "unknownTime": {
+    "message": "長さ不明"
+  },
+  "to": {
+    "message": "～"
+  },
+  "seconds": {
+    "message": "秒"
+  },
+  "start": {
+    "message": "項目 $1 の開始時間"
+  },
+  "end": {
+    "message": "項目 $1 の終了時間"
+  },
+  "full": {
+    "message": "動画の最後"
+  },
+  "selectItem": {
+    "message": "保存するメディアを選択してください。"
+  },
+  "selectClip": {
+    "message": "30 秒以内の範囲を選択してください。"
+  },
+  "chooseMissing": {
+    "message": "メディアがありません。ポストを再読み込みしてください。"
+  },
+  "byType": {
+    "message": "メディアに応じた形式"
+  },
+  "gifMode": {
+    "message": "GIF · $1 · $2 fps"
+  },
+  "originalGif": {
+    "message": "元の幅（最大 1280 px）"
+  },
+  "mp4Mode": {
+    "message": "MP4 · 動画全体"
+  },
+  "connection": {
+    "message": "LoopPerch を開き直してください。"
+  },
+  "queueLimit": {
+    "message": "待機中の項目が多すぎます。しばらくお待ちください。"
+  },
+  "duplicate": {
+    "message": "このファイルは追加済みです。"
+  },
+  "fetchError": {
+    "message": "メディアの取得に失敗しました（$1）。ポストを再読み込みしてください。"
+  },
+  "invalidMedia": {
+    "message": "未対応のメディア形式またはアドレスです。"
+  },
+  "timeout": {
+    "message": "時間切れです。小さいファイルか短い範囲でお試しください。"
+  },
+  "decode": {
+    "message": "デコードできません。元の形式で保存してください。"
+  },
+  "interrupted": {
+    "message": "ダウンロードが中断されました。再試行してください。"
+  },
+  "restart": {
+    "message": "Chrome が再起動しました。再試行してください。"
+  },
+  "clipInvalid": {
+    "message": "動画内の有効な開始・終了時間を入力してください。"
+  },
+  "clipDuration": {
+    "message": "動画の長さを取得できません。X で再生してください。"
+  },
+  "tooManyFrames": {
+    "message": "フレームレートを下げるか範囲を短くしてください。"
+  },
+  "sourceDimensions": {
+    "message": "メディアの寸法を取得できません。"
+  },
+  "privacyWhat": {
+    "message": "開いた X ページからメディア情報を読み取り、選んだメディアを X から取得します。GIF 変換と画像の縮小は端末上で行います。"
+  },
+  "privacyAccount": {
+    "message": "パスワードや Cookie は読み取りません。必要に応じて X が既存のセッションを利用します。"
+  },
+  "privacyTransfer": {
+    "message": "解析や広告はなく、ポストのリンクやメディアを外部の処理サービスに送りません。"
+  },
+  "privacyStorage": {
+    "message": "設定とフォルダの許可はブラウザに保存します。メディア情報と待機状態はセッション中のみ保持し、ファイルは端末に保存します。"
+  },
+  "privacyPermissions": {
+    "message": "権限は X のメニュー追加、メディア取得、端末上の処理、ファイル保存に使用します。フォルダの指定には Chrome で許可が必要です。"
+  },
+  "privacyIndependent": {
+    "message": "LoopPerch は X Corp. と提携していない独立した拡張機能です。"
+  },
+  "gifSize": {
+    "message": "GIF ファイルサイズ"
+  },
+  "noTarget": {
+    "message": "指定なし"
+  },
+  "customKB": {
+    "message": "カスタム（KB）"
+  },
+  "limitKB": {
+    "message": "上限（50～100000 KB）"
+  },
+  "targetHint": {
+    "message": "上限に合わせて幅や fps が下がることがあります。収まらない場合は範囲を短くしてください。"
+  },
+  "keepMp4": {
+    "message": "GIF と一緒に元の MP4 全体も保存する"
+  },
+  "chooseMedia": {
+    "message": "選んで保存…"
+  },
+  "clearPick": {
+    "message": "選択を解除"
+  },
+  "pickAll": {
+    "message": "すべて選択"
+  },
+  "savePicked": {
+    "message": "選択分を保存（$1）"
+  },
+  "pickItem": {
+    "message": "項目 $1 を選択"
+  },
+  "optimizing": {
+    "message": "$1 KB に調整中（$2 回目）…"
+  },
+  "targetMissed": {
+    "message": "GIF が $1 KB を超えました。範囲を短くするか上限を上げてください。"
+  }
+}

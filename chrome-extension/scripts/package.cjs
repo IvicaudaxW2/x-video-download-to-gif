@@ -22,7 +22,7 @@ for(const file of [manifest.background.service_worker,manifest.action.default_po
 const extensionFiles=files(ext);
 const appZip='loopperch-chrome.zip', sourceZip='loopperch-chrome-source.zip';
 zip(path.join(release,appZip),ext,extensionFiles);
-const source=[...extensionFiles,...['README.md','LICENSE','DESIGN.txt','.gitignore','package.json','package-lock.json'].map(p=>path.join(root,p)),...files(path.join(root,'scripts')),...files(path.join(root,'tests'))];
+const source=[...extensionFiles,...['README.md','LICENSE','DESIGN.txt','.gitignore','package.json','package-lock.json'].map(p=>path.join(root,p)),...files(path.join(root,'scripts')),...files(path.join(root,'tests')),...files(path.join(root,'artwork'))];
 zip(path.join(release,sourceZip),root,source);
 const hashes=[appZip,sourceZip].map(name=>`${crypto.createHash('sha256').update(fs.readFileSync(path.join(release,name))).digest('hex')}  ${name}`).join('\n')+'\n';
 fs.writeFileSync(path.join(release,'loopperch-SHA256SUMS.txt'),hashes);

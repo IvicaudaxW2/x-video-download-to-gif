@@ -4,17 +4,17 @@
 
 **English** · Right-click an X video to turn a short clip into a GIF on your device. Pick the time range and adjust the width and frame rate.
 
-## LoopPerch · Chrome 扩展
+## LoopPerch · X 视频转 GIF 和媒体下载
 
 **[从 Chrome 应用商店安装 LoopPerch · Add to Chrome](https://chromewebstore.google.com/detail/loopperch/ekfmhmcefdbbapkgfnnjchkcicmkdfoc)**
 
 安装后刷新已打开的 X 页面，在视频上点右键，选择「转为 GIF」。如果已加载 GitHub 版，请先停用它，避免出现重复菜单。
 
-[GitHub 下载 0.4.4](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.4.4) · [扩展源码和设置说明](chrome-extension/README.md) · [隐私政策](docs/loopperch-privacy.md)
+[GitHub 下载 0.5.0](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.5.0) · [扩展源码和设置说明](chrome-extension/README.md) · [隐私政策](docs/loopperch-privacy.md)
 
-**GitHub 版 0.4.4 已更新**，改善了在 X 时间线滚动和切换帖子后的媒体识别。已安装早期 0.4.4 的用户请重新下载，解压覆盖原扩展目录，在 `chrome://extensions` 中重新加载 LoopPerch，再刷新 X 页面。
+**0.5.0** 可以从一条帖子里勾选想保存的媒体，给 GIF 设置目标大小，也能在导出动图时保留完整 MP4。商店版与 GitHub 版的发布时间可能不同。手动更新时，解压新版替换原扩展目录，在 `chrome://extensions` 重新加载并刷新 X 页面。
 
-**GitHub build 0.4.4 has been updated.** If you installed the earlier build, replace the unpacked files, reload LoopPerch at `chrome://extensions`, then refresh your X tabs.
+**LoopPerch 0.5.0** · Right-click an X (Twitter) video to turn up to 30 seconds into a GIF. Select individual attachments, set a target GIF size and optionally keep the full MP4. Store availability may differ from GitHub. To update an unpacked copy, replace its files, reload it in `chrome://extensions` and refresh X.
 
 | 视频右键菜单 | 批量保存结果 |
 | --- | --- |
@@ -24,7 +24,7 @@
 
 ### 从 GitHub 手动安装（可选）
 
-1. 下载并解压 Release 中的 `loopperch-chrome.zip`。
+1. 下载 Release 中的 `loopperch-chrome.zip`，可与同页的 `loopperch-SHA256SUMS.txt` 核对 SHA-256 后解压。
 2. 打开 `chrome://extensions`，开启「开发者模式」。
 3. 点击「加载未打包的扩展程序」，选择包含 `manifest.json` 的文件夹，然后刷新 X 页面。
 
@@ -36,7 +36,7 @@
 - **只截想分享的几秒**。长视频可选取最长 30 秒的片段，调整宽度和帧率来控制 GIF 的清晰度、流畅度和体积。
 - **在本机完成转换**。关闭弹窗后仍可继续处理，完成后保存到指定文件夹。
 
-扩展也支持保存原生动图、图片和 MP4，以及批量保存单帖媒体。界面支持英文、简体中文和繁体中文。
+扩展也支持保存原生动图、图片和 MP4，以及批量保存单帖媒体。界面支持包括简体中文、繁体中文和英文在内的 13 种语言和地区版本。
 
 <details>
 <summary>查看下载和 GIF 设置</summary>

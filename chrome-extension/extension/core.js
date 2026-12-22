@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const MiB = 1024 * 1024;
-  const DEFAULTS = Object.freeze({format:'gif', width:480, fps:12, maxSeconds:30, imageEdge:0, sourceMiB:80, saveMode:'downloads'});
+  const DEFAULTS = Object.freeze({format:'gif', keepMp4:false, targetKB:0, width:480, fps:12, maxSeconds:30, imageEdge:0, sourceMiB:80, saveMode:'downloads'});
   const message = (key,fallback) => globalThis.lpText?.(key) || fallback;
   function postId(value) {
     try {
@@ -56,6 +56,8 @@
       imageEdge:dimension(value.imageEdge,256,4096,DEFAULTS.imageEdge,true),
       sourceMiB:dimension(value.sourceMiB,1,256,DEFAULTS.sourceMiB),
       saveMode:['folder','ask'].includes(value.saveMode)?value.saveMode:DEFAULTS.saveMode,
+      keepMp4:value.keepMp4===true,
+      targetKB:dimension(value.targetKB,50,100000,0,true),
       maxSeconds:30};
   }
   function cleanItem(item, index=0) {
@@ -124,10 +126,18 @@
     if (!Number.isFinite(duration)||duration<=0) throw new Error(message('clipDuration','Could not read the video duration.'));
     const from=start==null||start===''?0:Number(start);
     const to=end==null||end===''?duration:Number(end);
-    if (!Number.isFinite(from)||!Number.isFinite(to)||from<0||to>duration+0.08||to<=from) throw new Error(message('clipInvalid','Enter a valid start and end time.'));
+    if (!Number.isFinite(from)||!Number.isFinite(to)||from<0||from>=duration||to>duration+0.08||to<=from) throw new Error(message('clipInvalid','Enter a valid start and end time.'));
     if (to-from>config.maxSeconds+0.01) throw new Error(message('selectClip','Select a clip of up to 30 seconds.'));
-    if (Math.ceil((to-from)*config.fps)>600) throw new Error(message('tooManyFrames','Reduce the frame rate or use a shorter clip.'));
-    return {start:from,end:Math.min(to,duration),frames:Math.max(1,Math.ceil((to-from)*config.fps))};
+    const clipEnd=Math.min(to,duration);
+    // Avoid an extra frame at a decimal boundary such as (0.4 - 0.1) * 10.
+    const frames=Math.max(1,Math.ceil((clipEnd-from)*config.fps-1e-8));
+    if (frames>600) throw new Error(message('tooManyFrames','Reduce the frame rate or use a shorter clip.'));
+    return {start:from,end:clipEnd,frames};
+  }
+  function gifFrameDelay(plan,frame,fps) {
+    // GIF stores centiseconds. Round timestamps so each frame carries the previous rounding error.
+    const end=Math.min(plan.end-plan.start,(frame+1)/fps);
+    return 10*Math.max(1,Math.round(100*end)-Math.round(100*frame/fps));
   }
   function outputSize(width,height,limit) {
     if (!width||!height) throw new Error(message('sourceDimensions','Could not read the source dimensions.'));
@@ -169,7 +179,14 @@
     if (context.index) return items.find(item => item.index === context.index) || null;
     return !requireMatch && post.items.length === 1 ? items[0] || null : null;
   }
-  const api={DEFAULTS,MiB,postId,mediaURL,nativeGifURL,imageURL,photoURL,imageExtension,naturalFormat,settings,cleanItem,cleanPost,mergePost,collectPosts,clipPlan,outputSize,imageSize,filename,withExtension,selectContextItem};
+  function smallerGif(width,fps,estimate,target) {
+    // Approximate encoded bytes by pixel area, then verify every actual output.
+    const ratio=Math.max(0.35,Math.min(0.88,0.93*Math.sqrt(target/estimate)));
+    const nextWidth=Math.min(width,Math.max(64,Math.floor(width*ratio)));
+    const nextFps=nextWidth<160 || ratio<0.6 ? Math.max(5,Math.floor(fps*0.8)) : fps;
+    return {width:nextWidth,fps:nextFps};
+  }
+  const api={smallerGif,DEFAULTS,MiB,postId,mediaURL,nativeGifURL,imageURL,photoURL,imageExtension,naturalFormat,settings,cleanItem,cleanPost,mergePost,collectPosts,clipPlan,gifFrameDelay,outputSize,imageSize,filename,withExtension,selectContextItem};
   globalThis.XGifCore=Object.freeze(api);
   if (typeof module!=='undefined') module.exports=api;
 })();

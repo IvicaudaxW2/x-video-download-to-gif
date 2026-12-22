@@ -37,6 +37,20 @@
       <label><span data-i18n="fps"></span><select id="fps"><option>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></label>
     </div>
     <p class="help" data-i18n="gifHint"></p>
+    <div class="settings-grid">
+      <label><span data-i18n="gifSize"></span>
+        <select id="target-preset">
+          <option value="0" data-i18n="noTarget"></option>
+          <option value="1000">1 MB</option><option value="2000">2 MB</option><option value="5000">5 MB</option>
+          <option value="custom" data-i18n="customKB"></option>
+        </select>
+      </label>
+      <label id="target-row" class="hidden"><span data-i18n="limitKB"></span>
+        <input disabled id="target-kb" type="number" min="50" max="100000" step="1" value="950" required>
+      </label>
+    </div>
+    <p class="help" data-i18n="targetHint"></p>
+    <label class="radio-option"><input id="keep-mp4" type="checkbox"><span data-i18n="keepMp4"></span></label>
   </section>
   <section class="settings-block">
     <h2 data-i18n="defaultFormat"></h2>

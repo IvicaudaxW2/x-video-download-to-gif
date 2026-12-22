@@ -1,0 +1,389 @@
+{
+  "extName": {
+    "message": "LoopPerch - Scarica GIF da X e converti video in GIF"
+  },
+  "extDescription": {
+    "message": "Fai clic destro su un video di X (Twitter) per creare una GIF di 30 s al massimo. Salva GIF, MP4 e foto sul dispositivo."
+  },
+  "settings": {
+    "message": "Impostazioni"
+  },
+  "back": {
+    "message": "Torna ai download"
+  },
+  "privacy": {
+    "message": "Privacy"
+  },
+  "panelIntro": {
+    "message": "Fai clic destro su un video di X per convertirlo in GIF."
+  },
+  "postUrl": {
+    "message": "Link al post di X"
+  },
+  "read": {
+    "message": "Carica"
+  },
+  "openPanel": {
+    "message": "Apri in una scheda"
+  },
+  "openPost": {
+    "message": "Apri su X"
+  },
+  "initialNotice": {
+    "message": "Fai clic destro sui contenuti di X o incolla il link qui."
+  },
+  "saveAll": {
+    "message": "Scarica tutto"
+  },
+  "progress": {
+    "message": "Download"
+  },
+  "clearFinished": {
+    "message": "Rimuovi completati"
+  },
+  "localOnly": {
+    "message": "Elaborazione locale."
+  },
+  "defaultFormat": {
+    "message": "Formato del pannello"
+  },
+  "gifOptions": {
+    "message": "Dimensioni e fotogrammi GIF"
+  },
+  "gifWidth": {
+    "message": "Larghezza massima (px)"
+  },
+  "fps": {
+    "message": "Fotogrammi al secondo"
+  },
+  "gifHint": {
+    "message": "Da 128 a 1280 px. Con 0 mantieni la larghezza originale fino a 1280 px. Riduci la durata o i fotogrammi per file più leggeri."
+  },
+  "imageOptions": {
+    "message": "Dimensioni immagine"
+  },
+  "imageEdge": {
+    "message": "Lato maggiore (px)"
+  },
+  "imageHint": {
+    "message": "0 per l’originale, da 256 a 4096 per ridurre le immagini grandi."
+  },
+  "limits": {
+    "message": "Limite del file"
+  },
+  "sourceLimit": {
+    "message": "Massimo per originale (MiB)"
+  },
+  "limitsHint": {
+    "message": "Per ogni video o foto. Il limite per le GIF è 100 MiB."
+  },
+  "location": {
+    "message": "Destinazione"
+  },
+  "chromeFolder": {
+    "message": "Download di Chrome"
+  },
+  "chosenFolder": {
+    "message": "Cartella scelta"
+  },
+  "askFolder": {
+    "message": "Chiedi ogni volta"
+  },
+  "chooseFolder": {
+    "message": "Scegli cartella…"
+  },
+  "noneFolder": {
+    "message": "Nessuna cartella"
+  },
+  "folderHelp": {
+    "message": "Dopo il riavvio Chrome potrebbe chiedere di nuovo l’accesso."
+  },
+  "restoreFolder": {
+    "message": "Ripristina accesso"
+  },
+  "folderAccess": {
+    "message": "Scegli una cartella o ripristina l’accesso nelle impostazioni."
+  },
+  "folderFailure": {
+    "message": "Errore di scrittura. Controlla autorizzazioni e spazio libero."
+  },
+  "saveSettings": {
+    "message": "Salva impostazioni"
+  },
+  "saved": {
+    "message": "Salvato"
+  },
+  "invalidSettings": {
+    "message": "Controlla i limiti dei campi."
+  },
+  "gif": {
+    "message": "GIF"
+  },
+  "mp4": {
+    "message": "MP4"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "animation": {
+    "message": "GIF"
+  },
+  "image": {
+    "message": "Immagine"
+  },
+  "downloadMedia": {
+    "message": "Scarica file"
+  },
+  "downloadMp4": {
+    "message": "Scarica MP4"
+  },
+  "downloadGif": {
+    "message": "Scarica GIF"
+  },
+  "downloadImage": {
+    "message": "Scarica immagine"
+  },
+  "downloadAll": {
+    "message": "Scarica tutti i contenuti del post"
+  },
+  "convertGif": {
+    "message": "Converti in GIF"
+  },
+  "extensionActions": {
+    "message": "Download di LoopPerch"
+  },
+  "downloadingMp4": {
+    "message": "Download MP4…"
+  },
+  "downloadingGif": {
+    "message": "Download GIF…"
+  },
+  "downloadingImage": {
+    "message": "Download immagine…"
+  },
+  "queued": {
+    "message": "In coda"
+  },
+  "queuedCount": {
+    "message": "In coda · $1"
+  },
+  "queuedItem": {
+    "message": "Elemento $1 in coda"
+  },
+  "itemError": {
+    "message": "Elemento $1 — $2"
+  },
+  "readingMedia": {
+    "message": "Lettura file…"
+  },
+  "readingSize": {
+    "message": "Lettura di $1 MiB…"
+  },
+  "saving": {
+    "message": "Salvataggio…"
+  },
+  "finished": {
+    "message": "File salvato"
+  },
+  "canceled": {
+    "message": "Annullato"
+  },
+  "cancel": {
+    "message": "Annulla"
+  },
+  "sizeVideo": {
+    "message": "Video di $1 MiB. Aumenta il limite di $2 MiB nelle impostazioni."
+  },
+  "sizeImage": {
+    "message": "Immagine di $1 MiB. Aumenta il limite di $2 MiB nelle impostazioni."
+  },
+  "sizeUnknown": {
+    "message": "$1 supera i $2 MiB. Aumenta il limite nelle impostazioni."
+  },
+  "sourceHardLimit": {
+    "message": "File di $1 MiB. Scegline uno entro 256 MiB."
+  },
+  "overOutput": {
+    "message": "La GIF supera 100 MiB. Riduci larghezza, fotogrammi o durata."
+  },
+  "invalidLink": {
+    "message": "Inserisci un link valido a un post di X."
+  },
+  "refreshPage": {
+    "message": "Connessione a X persa. Ricarica la pagina."
+  },
+  "awaitMedia": {
+    "message": "Nessun file scaricabile per questo elemento."
+  },
+  "missingPost": {
+    "message": "Impossibile identificare il post."
+  },
+  "postChanged": {
+    "message": "Pagina cambiata. Fai di nuovo clic destro."
+  },
+  "downloadBlocked": {
+    "message": "Download disattivato per questo contenuto."
+  },
+  "findingMedia": {
+    "message": "Ricerca dei contenuti…"
+  },
+  "retryFetch": {
+    "message": "Connessione interrotta. Nuovo tentativo…"
+  },
+  "connectionFailed": {
+    "message": "Server non raggiungibile. Riprova più tardi."
+  },
+  "waitPost": {
+    "message": "In attesa. Apri il post su X e accedi se richiesto."
+  },
+  "noMedia": {
+    "message": "Nessun contenuto. Attendi il caricamento e riprova."
+  },
+  "mediaCount": {
+    "message": "Contenuti · $1"
+  },
+  "mediaNumber": {
+    "message": "Elemento $1"
+  },
+  "mediaPreview": {
+    "message": "Anteprima elemento $1"
+  },
+  "duration": {
+    "message": "$1 s"
+  },
+  "unknownTime": {
+    "message": "Durata sconosciuta"
+  },
+  "to": {
+    "message": "a"
+  },
+  "seconds": {
+    "message": "s"
+  },
+  "start": {
+    "message": "Inizio elemento $1"
+  },
+  "end": {
+    "message": "Fine elemento $1"
+  },
+  "full": {
+    "message": "Fine del video"
+  },
+  "selectItem": {
+    "message": "Scegli cosa scaricare."
+  },
+  "selectClip": {
+    "message": "Scegli fino a 30 secondi."
+  },
+  "chooseMissing": {
+    "message": "Contenuto non disponibile. Ricarica la pagina."
+  },
+  "byType": {
+    "message": "In base al tipo"
+  },
+  "gifMode": {
+    "message": "GIF · $1 · $2 fps"
+  },
+  "originalGif": {
+    "message": "Originale fino a 1280 px"
+  },
+  "mp4Mode": {
+    "message": "MP4 · Video intero"
+  },
+  "connection": {
+    "message": "Riapri LoopPerch per riconnetterti."
+  },
+  "queueLimit": {
+    "message": "Troppi download. Attendi."
+  },
+  "duplicate": {
+    "message": "Già in coda."
+  },
+  "fetchError": {
+    "message": "Richiesta non riuscita ($1). Ricarica la pagina."
+  },
+  "invalidMedia": {
+    "message": "Indirizzo o tipo non supportato."
+  },
+  "timeout": {
+    "message": "Tempo scaduto. Accorcia la clip."
+  },
+  "decode": {
+    "message": "Errore di lettura. Prova l’originale."
+  },
+  "interrupted": {
+    "message": "Download interrotto. Riprova."
+  },
+  "restart": {
+    "message": "Chrome si è riavviato. Riavvia il download."
+  },
+  "clipInvalid": {
+    "message": "Scegli inizio e fine validi."
+  },
+  "clipDuration": {
+    "message": "Durata sconosciuta. Riproduci il video su X."
+  },
+  "tooManyFrames": {
+    "message": "Riduci fotogrammi o durata."
+  },
+  "sourceDimensions": {
+    "message": "Dimensioni sconosciute."
+  },
+  "privacyWhat": {
+    "message": "LoopPerch legge i dati multimediali dalle pagine di X aperte, richiede a X i file scelti ed elabora GIF e immagini sul dispositivo."
+  },
+  "privacyAccount": {
+    "message": "Non chiede password né legge cookie. X può usare la sessione corrente."
+  },
+  "privacyTransfer": {
+    "message": "Niente pubblicità o analisi di utilizzo. Nessun link o file inviato a servizi di elaborazione esterni."
+  },
+  "privacyStorage": {
+    "message": "Preferenze e accesso alla cartella restano nel browser. Dati dei contenuti e coda durano una sessione. I file restano sul dispositivo."
+  },
+  "privacyPermissions": {
+    "message": "Le autorizzazioni permettono di aggiungere comandi su X, ottenere, elaborare e salvare file. Chrome chiede il consenso per la cartella scelta."
+  },
+  "privacyIndependent": {
+    "message": "LoopPerch è indipendente da X Corp."
+  },
+  "gifSize": {
+    "message": "Peso della GIF"
+  },
+  "noTarget": {
+    "message": "Nessun obiettivo"
+  },
+  "customKB": {
+    "message": "Personalizzato (KB)"
+  },
+  "limitKB": {
+    "message": "Limite (50–100000 KB)"
+  },
+  "targetHint": {
+    "message": "Larghezza o fotogrammi possono diminuire. Se necessario, accorcia la clip."
+  },
+  "keepMp4": {
+    "message": "Salva anche l’MP4 originale completo con la GIF"
+  },
+  "chooseMedia": {
+    "message": "Scegli contenuti…"
+  },
+  "clearPick": {
+    "message": "Deseleziona tutto"
+  },
+  "pickAll": {
+    "message": "Seleziona tutto"
+  },
+  "savePicked": {
+    "message": "Scarica selezione ($1)"
+  },
+  "pickItem": {
+    "message": "Seleziona elemento $1"
+  },
+  "optimizing": {
+    "message": "Obiettivo di $1 KB (tentativo $2)…"
+  },
+  "targetMissed": {
+    "message": "La GIF supera $1 KB. Accorcia la clip o aumenta il limite."
+  }
+}

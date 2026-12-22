@@ -9,7 +9,11 @@
   // Chromium exposes only the runtime extension API to offscreen documents.
   globalThis.lpSetLocale = async language => {
     if (api) return;
-    const locale = /^zh-(TW|HK|MO|Hant)/i.test(language) ? 'zh_TW' : /^zh/i.test(language) ? 'zh_CN' : 'en';
+    const tag=String(language || 'en').replace(/_/g,'-').toLowerCase();
+    const primary=tag.split('-')[0];
+    const locale=primary==='zh' ? (/^zh-(tw|hk|mo|hant)\b/.test(tag) ? 'zh_TW' : 'zh_CN')
+      : tag==='pt-br' ? 'pt_BR'
+      : ['ja','ko','es','de','fr','it','id','vi','tr'].includes(primary) ? primary : 'en';
     if (!catalogs.has(locale)) catalogs.set(locale,fetch(`_locales/${locale}/messages.json`).then(response=>response.json()));
     messages = await catalogs.get(locale);
   };

@@ -4,27 +4,33 @@
   if (window.__xgifCaptureInstalled) return;
   window.__xgifCaptureInstalled=true;
   const cache=new Map();
-  function publish(data) {
+  function remember(post) {
+    cache.delete(post.id);
+    cache.set(post.id,post);
+    if (cache.size>100) cache.delete(cache.keys().next().value);
+    window.postMessage({source:'xgif-media-v1',post},location.origin);
+  }
+  function publish(data,scan=null) {
     try {
       for (const candidate of XGifCore.collectPosts(data)) {
-        const post = XGifCore.mergePost(cache.get(candidate.id),candidate);
-        cache.delete(post.id);
-        cache.set(post.id,post);
-        if (cache.size>100) cache.delete(cache.keys().next().value);
-        window.postMessage({source:'xgif-media-v1',post},location.origin);
+        if (scan && !scan.has(candidate.id)) continue;
+        const post = XGifCore.mergePost(scan?.get(candidate.id) || cache.get(candidate.id),candidate);
+        // Merge all matches, including restrictions, before notifying the waiting job.
+        if (scan) scan.set(candidate.id,post);
+        else remember(post);
       }
     } catch { /* An unexpected X response must never break page playback. */ }
   }
   // X may send the first post in a self-removing inline data script, before any fetch runs.
   const inspectedScripts = new WeakSet();
-  function readEmbedded(node) {
-    if (node.localName !== 'script' || node.hasAttribute('src') || inspectedScripts.has(node)) return;
+  function readEmbedded(node, scan=null) {
+    if (node.localName !== 'script' || node.hasAttribute('src') || (!scan && inspectedScripts.has(node))) return;
     const source = node.textContent;
     if (!source) return;
-    inspectedScripts.add(node);
+    if(!scan) inspectedScripts.add(node);
     if (source.length > 8 * 1024 * 1024) return;
     if (node.type==='application/json' && /"(rest_id|id_str)"/.test(source)) {
-      try { publish(JSON.parse(source)); } catch { /* malformed inline data */ }
+      try { publish(JSON.parse(source),scan); } catch { /* malformed inline data */ }
       return;
     }
     // Some first-page timelines are hydrated directly, with no later API response.
@@ -33,13 +39,13 @@
     if (initial) {
       try {
         const tweets = JSON.parse(initial[1])?.entities?.tweets?.entities;
-        if (tweets) publish(tweets);
+        if (tweets) publish(tweets,scan);
       } catch { /* Invalid, non-JSON or incomplete state. */ }
     }
     if (!source.includes('requestId') || !(source.includes('\\"rest_id\\"') || source.includes('\\"id_str\\"'))) return;
     for (const [, literal] of source.matchAll(/\bvalue"?\s*:\s*("(?:[^"\\\r\n]|\\[^\r\n])*")/g)) {
       if (!literal.includes('\\"media_entities2\\"') && !literal.includes('\\"media\\"') && !literal.includes('\\"mediaDetails\\"')) continue;
-      try { publish(JSON.parse(JSON.parse(literal))); } catch { /* An incomplete embedded response can be ignored. */ }
+      try { publish(JSON.parse(JSON.parse(literal)),scan); } catch { /* An incomplete embedded response can be ignored. */ }
     }
   }
   new MutationObserver(records => {
@@ -49,7 +55,36 @@
       for (const node of record.removedNodes) readEmbedded(node);
     }
   }).observe(document, {childList:true, subtree:true});
-  document.querySelectorAll('script:not([src])').forEach(readEmbedded);
+  document.querySelectorAll('script:not([src])').forEach(node=>readEmbedded(node));
+
+  // Some pages insert a subtree or finish a JSON text node after its first inspection.
+  // Read only matching data, never execute page code or request other documents.
+  let lastScan=-Infinity, timer;
+  const pending=new Set();
+  function recoverEmbedded(postId) {
+    if(typeof postId!=='string' || !/^\d{1,25}$/.test(postId) || pending.size>=12) return;
+    pending.add(postId);
+    // Two quick clicks on different posts must not suppress the second lookup.
+    if(timer===undefined) timer=setTimeout(scanEmbedded,Math.max(0,350-(performance.now()-lastScan)));
+  }
+  function scanEmbedded() {
+    timer=undefined;
+    lastScan=performance.now();
+    const scan=new Map(Array.from(pending,id=>[id,null]));
+    pending.clear();
+    const nodes=document.querySelectorAll('script:not([src])');
+    let budget=8*1024*1024;
+    for(let i=nodes.length-1;i>=Math.max(0,nodes.length-120) && budget>0;i--){
+      const node=nodes[i];
+      const text=node.textContent;
+      if(!text || text.length>budget) continue;
+      budget-=text.length;
+      for(const id of scan.keys()) {
+        if(text.includes(id)) { readEmbedded(node,scan); break; }
+      }
+    }
+    for(const post of scan.values()) if(post) remember(post);
+  }
 
   function eligible(value) {
     try {
@@ -79,6 +114,10 @@
   window.addEventListener('message',event=> {
     if (event.source===window && event.origin===location.origin && event.data?.source==='xgif-replay-v1') {
       if (event.data.postId) {
+        if(event.data.rescan===true && !cache.get(event.data.postId)?.downloadDisabled) {
+          recoverEmbedded(event.data.postId);
+          return;
+        }
         const post = cache.get(event.data.postId);
         if (post) window.postMessage({source:'xgif-media-v1',post},location.origin);
         return;

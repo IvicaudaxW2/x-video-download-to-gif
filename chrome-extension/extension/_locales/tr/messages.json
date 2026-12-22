@@ -1,0 +1,389 @@
+{
+  "extName": {
+    "message": "LoopPerch - X’ten GIF indir ve videoları GIF’e dönüştür"
+  },
+  "extDescription": {
+    "message": "X (Twitter) videosuna sağ tıklayıp en fazla 30 saniyelik GIF oluşturun. GIF, MP4 ve fotoğrafları cihazınıza kaydedin."
+  },
+  "settings": {
+    "message": "Ayarlar"
+  },
+  "back": {
+    "message": "İndirmelere dön"
+  },
+  "privacy": {
+    "message": "Gizlilik"
+  },
+  "panelIntro": {
+    "message": "GIF’e dönüştürmek için X videosuna sağ tıklayın."
+  },
+  "postUrl": {
+    "message": "X gönderi bağlantısı"
+  },
+  "read": {
+    "message": "Yükle"
+  },
+  "openPanel": {
+    "message": "Sekmede aç"
+  },
+  "openPost": {
+    "message": "X’te aç"
+  },
+  "initialNotice": {
+    "message": "X’te medyaya sağ tıklayın veya bağlantıyı buraya yapıştırın."
+  },
+  "saveAll": {
+    "message": "Tümünü indir"
+  },
+  "progress": {
+    "message": "İndirmeler"
+  },
+  "clearFinished": {
+    "message": "Bitenleri temizle"
+  },
+  "localOnly": {
+    "message": "Bu cihazda işlenir."
+  },
+  "defaultFormat": {
+    "message": "Panelin varsayılan biçimi"
+  },
+  "gifOptions": {
+    "message": "GIF boyutu ve kare hızı"
+  },
+  "gifWidth": {
+    "message": "En fazla genişlik (px)"
+  },
+  "fps": {
+    "message": "Saniyedeki kare sayısı"
+  },
+  "gifHint": {
+    "message": "128–1280 px. 0 ile özgün genişlik 1280 px’e kadar korunur. Süreyi veya kare hızını azaltmak dosyayı küçültür."
+  },
+  "imageOptions": {
+    "message": "Görsel boyutu"
+  },
+  "imageEdge": {
+    "message": "Uzun kenar (px)"
+  },
+  "imageHint": {
+    "message": "Özgün boyut için 0, büyük görselleri küçültmek için 256–4096."
+  },
+  "limits": {
+    "message": "Dosya boyutu sınırı"
+  },
+  "sourceLimit": {
+    "message": "Kaynak başına sınır (MiB)"
+  },
+  "limitsHint": {
+    "message": "Her video veya fotoğraf için geçerlidir. GIF en fazla 100 MiB olabilir."
+  },
+  "location": {
+    "message": "Kayıt yeri"
+  },
+  "chromeFolder": {
+    "message": "Chrome indirmeleri"
+  },
+  "chosenFolder": {
+    "message": "Seçilen klasör"
+  },
+  "askFolder": {
+    "message": "Her seferinde sor"
+  },
+  "chooseFolder": {
+    "message": "Klasör seç…"
+  },
+  "noneFolder": {
+    "message": "Klasör seçilmedi"
+  },
+  "folderHelp": {
+    "message": "Chrome yeniden başlatıldığında tekrar izin isteyebilir."
+  },
+  "restoreFolder": {
+    "message": "Erişimi yenile"
+  },
+  "folderAccess": {
+    "message": "Ayarlarda klasör seçin veya erişimi yenileyin."
+  },
+  "folderFailure": {
+    "message": "Kaydedilemedi. İzinleri ve boş alanı kontrol edin."
+  },
+  "saveSettings": {
+    "message": "Ayarları kaydet"
+  },
+  "saved": {
+    "message": "Kaydedildi"
+  },
+  "invalidSettings": {
+    "message": "Alanların sınırlarını kontrol edin."
+  },
+  "gif": {
+    "message": "GIF"
+  },
+  "mp4": {
+    "message": "MP4"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "animation": {
+    "message": "GIF"
+  },
+  "image": {
+    "message": "Görsel"
+  },
+  "downloadMedia": {
+    "message": "Medyayı indir"
+  },
+  "downloadMp4": {
+    "message": "MP4 indir"
+  },
+  "downloadGif": {
+    "message": "GIF indir"
+  },
+  "downloadImage": {
+    "message": "Görseli indir"
+  },
+  "downloadAll": {
+    "message": "Gönderideki tüm medyayı indir"
+  },
+  "convertGif": {
+    "message": "GIF’e dönüştür"
+  },
+  "extensionActions": {
+    "message": "LoopPerch indirmeleri"
+  },
+  "downloadingMp4": {
+    "message": "MP4 indiriliyor…"
+  },
+  "downloadingGif": {
+    "message": "GIF indiriliyor…"
+  },
+  "downloadingImage": {
+    "message": "Görsel indiriliyor…"
+  },
+  "queued": {
+    "message": "Sırada"
+  },
+  "queuedCount": {
+    "message": "Sırada · $1"
+  },
+  "queuedItem": {
+    "message": "$1. öğe sıraya eklendi"
+  },
+  "itemError": {
+    "message": "$1. öğe — $2"
+  },
+  "readingMedia": {
+    "message": "Medya okunuyor…"
+  },
+  "readingSize": {
+    "message": "$1 MiB okunuyor…"
+  },
+  "saving": {
+    "message": "Kaydediliyor…"
+  },
+  "finished": {
+    "message": "Dosya kaydedildi"
+  },
+  "canceled": {
+    "message": "İptal edildi"
+  },
+  "cancel": {
+    "message": "İptal"
+  },
+  "sizeVideo": {
+    "message": "Video $1 MiB. Ayarlarda $2 MiB sınırını artırın."
+  },
+  "sizeImage": {
+    "message": "Görsel $1 MiB. Ayarlarda $2 MiB sınırını artırın."
+  },
+  "sizeUnknown": {
+    "message": "$1, $2 MiB sınırını aşıyor. Ayarlarda sınırı artırın."
+  },
+  "sourceHardLimit": {
+    "message": "Dosya $1 MiB. En fazla 256 MiB olan bir dosya seçin."
+  },
+  "overOutput": {
+    "message": "GIF 100 MiB sınırını aşıyor. Genişliği, kare hızını veya süreyi azaltın."
+  },
+  "invalidLink": {
+    "message": "Geçerli bir X gönderi bağlantısı girin."
+  },
+  "refreshPage": {
+    "message": "X bağlantısı kesildi. Sayfayı yenileyin."
+  },
+  "awaitMedia": {
+    "message": "Bu öğe için indirilebilir dosya bulunamadı."
+  },
+  "missingPost": {
+    "message": "Gönderi belirlenemedi."
+  },
+  "postChanged": {
+    "message": "Sayfa değişti. Tekrar sağ tıklayın."
+  },
+  "downloadBlocked": {
+    "message": "Bu medya için indirme devre dışı."
+  },
+  "findingMedia": {
+    "message": "Medya aranıyor…"
+  },
+  "retryFetch": {
+    "message": "Bağlantı kesildi. Yeniden deneniyor…"
+  },
+  "connectionFailed": {
+    "message": "Sunucuya bağlanılamadı. Daha sonra tekrar deneyin."
+  },
+  "waitPost": {
+    "message": "Medya bekleniyor. Gönderiyi X’te açın ve gerekirse oturum açın."
+  },
+  "noMedia": {
+    "message": "Medya bulunamadı. Yüklenmesini bekleyip tekrar deneyin."
+  },
+  "mediaCount": {
+    "message": "Medya · $1"
+  },
+  "mediaNumber": {
+    "message": "$1. öğe"
+  },
+  "mediaPreview": {
+    "message": "$1. öğe önizlemesi"
+  },
+  "duration": {
+    "message": "$1 sn"
+  },
+  "unknownTime": {
+    "message": "Süre bilinmiyor"
+  },
+  "to": {
+    "message": "ile"
+  },
+  "seconds": {
+    "message": "sn"
+  },
+  "start": {
+    "message": "$1. öğenin başlangıcı"
+  },
+  "end": {
+    "message": "$1. öğenin sonu"
+  },
+  "full": {
+    "message": "Videonun sonu"
+  },
+  "selectItem": {
+    "message": "Medyayı seçin."
+  },
+  "selectClip": {
+    "message": "En fazla 30 saniye seçin."
+  },
+  "chooseMissing": {
+    "message": "Medya artık kullanılamıyor. Sayfayı yenileyin."
+  },
+  "byType": {
+    "message": "Medya türüne göre"
+  },
+  "gifMode": {
+    "message": "GIF · $1 · $2 fps"
+  },
+  "originalGif": {
+    "message": "Özgün, en fazla 1280 px"
+  },
+  "mp4Mode": {
+    "message": "MP4 · Tüm video"
+  },
+  "connection": {
+    "message": "Bağlanmak için LoopPerch’i yeniden açın."
+  },
+  "queueLimit": {
+    "message": "Çok fazla iş var. Biraz bekleyin."
+  },
+  "duplicate": {
+    "message": "Zaten sırada."
+  },
+  "fetchError": {
+    "message": "İstek başarısız ($1). Sayfayı yenileyin."
+  },
+  "invalidMedia": {
+    "message": "Adres veya biçim desteklenmiyor."
+  },
+  "timeout": {
+    "message": "Süre doldu. Daha kısa bir klip seçin."
+  },
+  "decode": {
+    "message": "Okunamadı. Özgün dosyayı deneyin."
+  },
+  "interrupted": {
+    "message": "İndirme kesildi. Tekrar deneyin."
+  },
+  "restart": {
+    "message": "Chrome yeniden başladı. İndirmeyi yeniden başlatın."
+  },
+  "clipInvalid": {
+    "message": "Geçerli bir başlangıç ve bitiş seçin."
+  },
+  "clipDuration": {
+    "message": "Süre belirlenemedi. Videoyu X’te oynatın."
+  },
+  "tooManyFrames": {
+    "message": "Kare hızını veya süreyi azaltın."
+  },
+  "sourceDimensions": {
+    "message": "Boyutlar belirlenemedi."
+  },
+  "privacyWhat": {
+    "message": "LoopPerch açık X sayfalarındaki medya bilgilerini okur, seçilen dosyaları X’ten ister, GIF ve görselleri cihazınızda işler."
+  },
+  "privacyAccount": {
+    "message": "Şifre istemez ve çerezleri okumaz. X mevcut oturumunuzu kullanabilir."
+  },
+  "privacyTransfer": {
+    "message": "Reklam veya kullanım analizi yoktur. Bağlantılar ve dosyalar üçüncü taraf işleme hizmetlerine gönderilmez."
+  },
+  "privacyStorage": {
+    "message": "Tercihler ve klasör izni yerel olarak saklanır. Medya bilgileri ve sıra oturum boyunca tutulur. Dosyalar cihazınıza kaydedilir."
+  },
+  "privacyPermissions": {
+    "message": "İzinler X’e menü seçenekleri eklemek, dosyaları almak, işlemek ve kaydetmek için kullanılır. Seçilen klasöre Chrome üzerinden izin verin."
+  },
+  "privacyIndependent": {
+    "message": "LoopPerch, X Corp. ile bağlantılı değildir."
+  },
+  "gifSize": {
+    "message": "GIF dosya boyutu"
+  },
+  "noTarget": {
+    "message": "Hedef yok"
+  },
+  "customKB": {
+    "message": "Özel (KB)"
+  },
+  "limitKB": {
+    "message": "Sınır (50–100000 KB)"
+  },
+  "targetHint": {
+    "message": "Genişlik veya kare hızı azaltılabilir. Gerekirse klibi kısaltın."
+  },
+  "keepMp4": {
+    "message": "GIF ile birlikte özgün MP4 dosyasının tamamını da sakla"
+  },
+  "chooseMedia": {
+    "message": "Medya seç…"
+  },
+  "clearPick": {
+    "message": "Seçimi temizle"
+  },
+  "pickAll": {
+    "message": "Tümünü seç"
+  },
+  "savePicked": {
+    "message": "Seçilenleri indir ($1)"
+  },
+  "pickItem": {
+    "message": "$1. öğeyi seç"
+  },
+  "optimizing": {
+    "message": "$1 KB için ayarlanıyor (deneme $2)…"
+  },
+  "targetMissed": {
+    "message": "GIF $1 KB sınırını aşıyor. Klibi kısaltın veya sınırı artırın."
+  }
+}
