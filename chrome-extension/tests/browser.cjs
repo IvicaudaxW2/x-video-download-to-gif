@@ -245,7 +245,7 @@ function decodeGif(filename,minFrames=10){
     const [feedMP4]=await waitDownloads(1,1);
     assert.deepEqual([feedMP4.postId,feedMP4.format],[exactPosterId,'mp4']);
     await menu(feed,feed.locator('#other-overlay'),'Download MP4');
-    await feed.getByText('Could not identify this post.').waitFor({timeout:3000});
+    await feed.getByText('Could not identify this post. Open the original post and right-click the media again.').waitFor({timeout:3000});
     assert.equal(await worker.evaluate(async()=>(await chrome.storage.session.get('jobs')).jobs.length),2);
     pass('inline JSON and a unique poster recover a linkless feed video without selecting its neighbor');
     // Simulate the alternate origin seen on X. A lookalike origin and
@@ -503,9 +503,9 @@ function decodeGif(filename,minFrames=10){
     });
     await options.locator('#save-mode').selectOption('folder');
     await options.getByRole('button',{name:'Choose folder…',exact:true}).click();
-    // IndexedDB can commit before the chooser resolves and the form receives the handle.
+    // A selected handle must not be live until Save succeeds.
     await options.waitForFunction(()=>document.querySelector('#folder-name').textContent==='LoopPerch Test');
-    assert.equal(await options.evaluate(async()=>(await LoopFolder.get())?.name),'LoopPerch Test');
+    assert.equal(await options.evaluate(async()=>(await LoopFolder.get())?.name),undefined);
     await options.getByRole('button',{name:'Save settings',exact:true}).click();
     await options.getByText('Saved',{exact:true}).waitFor();
     assert.equal(await options.evaluate(async()=>(await chrome.storage.local.get('settings')).settings.saveMode),'folder');
@@ -564,10 +564,10 @@ function decodeGif(filename,minFrames=10){
 
     await timeline.goto(`https://x.com/home?post=${detailOnlyPost}`);
     const status = timeline.locator('.xgif-status');
-    const unavailableMessage = 'No downloadable file found for this item.';
+    const unavailableMessage = 'Media unavailable. Open the post, let it load, then right-click again.';
     const [timelineTab] = await worker.evaluate(url=>chrome.tabs.query({url}),timeline.url());
     await worker.evaluate(tab=>handleContextMenu({menuItemId:'xgif-save',pageUrl:tab.url},tab,{}),timelineTab);
-    await status.getByText('Could not identify this post.',{exact:true}).waitFor();
+    await status.getByText('Could not identify this post. Open the original post and right-click the media again.',{exact:true}).waitFor();
     pass('right-click with no identifiable post shows the media-unavailable message');
 
     await timeline.reload();

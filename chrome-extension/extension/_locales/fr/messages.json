@@ -222,10 +222,10 @@
     "message": "Connexion à X perdue. Actualisez la page."
   },
   "awaitMedia": {
-    "message": "Aucun fichier téléchargeable trouvé pour ce média."
+    "message": "Média indisponible. Ouvrez la publication, attendez son chargement puis refaites un clic droit."
   },
   "missingPost": {
-    "message": "Impossible d’identifier la publication."
+    "message": "Publication non identifiée. Ouvrez la publication d’origine et faites un clic droit sur le média."
   },
   "postChanged": {
     "message": "La page a changé. Refaites un clic droit."
@@ -394,5 +394,11 @@
   },
   "targetMissed": {
     "message": "Le GIF dépasse $1 Ko. Raccourcissez l’extrait ou augmentez la limite."
+  },
+  "invalidVideo": {
+    "message": "Vidéo reçue non valide. Attendez que la lecture démarre, puis réessayez."
+  },
+  "settingsNotSaved": {
+    "message": "Paramètres non enregistrés. Vérifiez le dossier de téléchargement et enregistrez à nouveau."
   }
 }

@@ -222,10 +222,10 @@
     "message": "Se perdió la conexión con X. Recarga la página."
   },
   "awaitMedia": {
-    "message": "No se encontró un archivo descargable para este elemento."
+    "message": "Contenido no disponible. Abre la publicación, espera a que se cargue y haz clic derecho de nuevo."
   },
   "missingPost": {
-    "message": "No se pudo identificar la publicación."
+    "message": "No se identificó la publicación. Abre la original y haz clic derecho en el contenido."
   },
   "postChanged": {
     "message": "Cambió la página. Vuelve a hacer clic derecho."
@@ -394,5 +394,11 @@
   },
   "targetMissed": {
     "message": "El GIF supera los $1 KB. Acorta el fragmento o aumenta el límite."
+  },
+  "invalidVideo": {
+    "message": "No se recibió un vídeo válido. Espera a que se reproduzca y vuelve a intentarlo."
+  },
+  "settingsNotSaved": {
+    "message": "No se guardaron los ajustes. Comprueba la carpeta de descarga y vuelve a guardarlos."
   }
 }

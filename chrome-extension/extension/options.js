@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const form = $('settings-form');
 const fields = $('settings-fields');
 const statusText = $('saved');
-let folder;
+let folder, folderChanged=false;
 let pendingFolder = null;
 
 function toggleTarget(){
@@ -30,9 +30,10 @@ function changeFolder(operation) {
   for (const control of controls) control.disabled = true;
 
   // Invoke the picker in the click handler to keep the browser's user activation.
-  // A concurrent Save waits for this exact choice, including the IndexedDB write.
+  // A concurrent Save waits for this exact choice, then commits the handle with the other settings.
   pendingFolder = operation().then(handle => {
     folder = handle;
+    if (operation === LoopFolder.choose) folderChanged=true;
     $('restore-folder').classList.add('hidden');
     return true;
   }).catch(error => {
@@ -100,10 +101,12 @@ form.addEventListener('submit', async event => {
       statusText.textContent = t('folderAccess');
       return;
     }
-    await chrome.storage.local.set({settings:config});
+    const selection = config.saveMode==='folder' && folderChanged ? folder : null;
+    await LoopFolder.saveSettings(config, selection);
+    if (selection) folderChanged=false;
     statusText.textContent = t('saved');
-  } catch {
-    statusText.textContent = t('connection');
+  } catch (error) {
+    statusText.textContent = error.message===t('folderAccess') ? t('folderAccess') : t('settingsNotSaved');
   } finally {
     fields.disabled = false;
   }

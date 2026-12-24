@@ -222,10 +222,10 @@
     "message": "Verbindung zu X verloren. Seite neu laden."
   },
   "awaitMedia": {
-    "message": "Keine herunterladbare Datei gefunden."
+    "message": "Medien nicht verfügbar. Öffne den Beitrag, warte, bis er geladen ist, und klicke erneut mit der rechten Maustaste."
   },
   "missingPost": {
-    "message": "Beitrag nicht eindeutig erkannt."
+    "message": "Beitrag nicht erkannt. Öffne den Originalbeitrag und klicke mit der rechten Maustaste auf das Medium."
   },
   "postChanged": {
     "message": "Seite hat sich geändert. Erneut rechts klicken."
@@ -394,5 +394,11 @@
   },
   "targetMissed": {
     "message": "GIF größer als $1 KB. Clip kürzen oder Grenze erhöhen."
+  },
+  "invalidVideo": {
+    "message": "Kein gültiges Video erhalten. Warte, bis es abgespielt wird, und versuche es erneut."
+  },
+  "settingsNotSaved": {
+    "message": "Einstellungen nicht gespeichert. Prüfe den Downloadordner und speichere erneut."
   }
 }

@@ -222,10 +222,10 @@
     "message": "LoopPerch 與目前的 X 頁面中斷連線，請重新整理頁面後再試。"
   },
   "awaitMedia": {
-    "message": "暫時找不到這項媒體的可下載檔案。"
+    "message": "暫時無法讀取媒體。請開啟原貼文，載入後再按右鍵重試。"
   },
   "missingPost": {
-    "message": "暫時無法確認這項媒體所屬的貼文。"
+    "message": "無法辨識貼文。請開啟原貼文，再對媒體按右鍵。"
   },
   "postChanged": {
     "message": "頁面已切換，請重新按右鍵選擇媒體。"
@@ -394,5 +394,11 @@
   },
   "targetMissed": {
     "message": "GIF 仍超過 $1 KB，請縮短片段或提高上限。"
+  },
+  "invalidVideo": {
+    "message": "未取得有效影片。請等影片能播放後再試。"
+  },
+  "settingsNotSaved": {
+    "message": "設定未儲存。請確認下載位置後重新儲存。"
   }
 }

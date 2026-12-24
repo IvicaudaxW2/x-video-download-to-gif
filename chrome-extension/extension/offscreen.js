@@ -35,6 +35,35 @@ function networkError(error) {
   if (!(error instanceof TypeError)) throw error;
   throw Object.assign(new Error(t('connectionFailed')),{transient:true});
 }
+// Skip media payloads and check top-level box boundaries. An HTTP success
+// or a standalone ftyp box is not a complete movie. Accept either moov
+// ordering and fragmented files, without decoding or copying the video.
+// Box terminology: W3C, https://www.w3.org/TR/mse-byte-stream-format-isobmff/
+async function looksLikeMp4(blob, signal) {
+  let movie=false, media=false, pendingFragment=false;
+  for (let offset=0; offset<blob.size;) {
+    signal.throwIfAborted();
+    const remaining=blob.size-offset;
+    if (remaining<8) return false;
+    const head=new DataView(await blob.slice(offset,offset+16).arrayBuffer());
+    const type=String.fromCharCode(...new Uint8Array(head.buffer,4,4));
+    let size=head.getUint32(0), header=8;
+    if (size===1) {
+      if (remaining<16) return false;
+      header=16;
+      size=Number(head.getBigUint64(8));
+    } else if (size===0) size=remaining;
+    if (size<header || size>remaining) return false;
+    if (type==='moov' && size>=header+8) movie=true;
+    if (type==='moof') pendingFragment=true;
+    if (type==='mdat' && size>header) {
+      media=true;
+      pendingFragment=false;
+    }
+    offset+=size;
+  }
+  return movie && media && !pendingFragment;
+}
 async function readMedia(job,signal) {
   const image = job.config.format === 'image';
   const validate = image ? Core.photoURL : Core.mediaURL;
@@ -68,7 +97,9 @@ async function readMedia(job,signal) {
     }
   } finally { reader.releaseLock(); }
   if (!received) throw new Error(t('invalidMedia'));
-  return new Blob(parts,{type:mime});
+  const blob = new Blob(parts,{type:mime});
+  if (!image && !(await looksLikeMp4(blob,signal))) throw new Error(t('invalidVideo'));
+  return blob;
 }
 async function resizeImage(blob,limit) {
   if (!limit || blob.type==='image/gif') return blob;
@@ -160,7 +191,7 @@ async function runQueue() {
       let deadline=setTimeout(()=>controller.abort(),90000);
       try {
         await lpSetLocale(job.locale);
-        const folder = job.config.saveMode==='folder' ? await LoopFolder.get() : null;
+        const folder = job.config.saveMode==='folder' ? await LoopFolder.get(job.config.folderKey) : null;
         if (job.config.saveMode==='folder' && !(await LoopFolder.permitted(folder))) throw adjustable(t('folderAccess'));
         await progress(job,'fetching',0,t('readingMedia'));
         const original=job.shared?.blob || await fetchMedia(job,controller.signal);

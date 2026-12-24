@@ -222,10 +222,10 @@
     "message": "LoopPerch lost its connection to this X page. Refresh the page and try again."
   },
   "awaitMedia": {
-    "message": "No downloadable file found for this item."
+    "message": "Media unavailable. Open the post, let it load, then right-click again."
   },
   "missingPost": {
-    "message": "Could not identify this post."
+    "message": "Could not identify this post. Open the original post and right-click the media again."
   },
   "postChanged": {
     "message": "The page changed. Right-click the media again."
@@ -394,5 +394,11 @@
   },
   "targetMissed": {
     "message": "Could not fit the GIF within $1 KB. Shorten the clip or raise the limit."
+  },
+  "invalidVideo": {
+    "message": "No valid video received. Wait until the video plays and try again."
+  },
+  "settingsNotSaved": {
+    "message": "Settings not saved. Check the download location and save again."
   }
 }

@@ -222,10 +222,10 @@
     "message": "X bağlantısı kesildi. Sayfayı yenileyin."
   },
   "awaitMedia": {
-    "message": "Bu öğe için indirilebilir dosya bulunamadı."
+    "message": "Medya yüklenemedi. Gönderiyi açıp yüklenmesini bekleyin ve tekrar sağ tıklayın."
   },
   "missingPost": {
-    "message": "Gönderi belirlenemedi."
+    "message": "Gönderi belirlenemedi. Asıl gönderiyi açıp medyaya sağ tıklayın."
   },
   "postChanged": {
     "message": "Sayfa değişti. Tekrar sağ tıklayın."
@@ -394,5 +394,11 @@
   },
   "targetMissed": {
     "message": "GIF $1 KB sınırını aşıyor. Klibi kısaltın veya sınırı artırın."
+  },
+  "invalidVideo": {
+    "message": "Geçerli bir video alınamadı. Video oynatılabildiğinde tekrar deneyin."
+  },
+  "settingsNotSaved": {
+    "message": "Ayarlar kaydedilmedi. İndirme konumunu kontrol edip tekrar kaydedin."
   }
 }

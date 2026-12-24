@@ -222,10 +222,10 @@
     "message": "LoopPerch 与当前 X 页面失去连接，请刷新页面后重试。"
   },
   "awaitMedia": {
-    "message": "暂时没找到这项媒体的可下载文件。"
+    "message": "暂时没读到媒体。请打开原帖，等加载完成后再右键重试。"
   },
   "missingPost": {
-    "message": "暂时无法确认这项媒体属于哪条帖子。"
+    "message": "无法确认所属帖子。请打开原帖，再右键选择媒体。"
   },
   "postChanged": {
     "message": "页面已切换，请重新右键选择媒体。"
@@ -394,5 +394,11 @@
   },
   "targetMissed": {
     "message": "GIF 仍超过 $1 KB，请缩短片段或调高上限。"
+  },
+  "invalidVideo": {
+    "message": "未获取到有效视频。请等视频能播放后重试。"
+  },
+  "settingsNotSaved": {
+    "message": "设置未保存。请检查下载位置后重新保存。"
   }
 }

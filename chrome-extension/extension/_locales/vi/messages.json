@@ -222,10 +222,10 @@
     "message": "Mất kết nối với X. Tải lại trang."
   },
   "awaitMedia": {
-    "message": "Không tìm thấy tệp có thể tải xuống."
+    "message": "Chưa đọc được nội dung. Mở bài đăng, đợi tải xong rồi nhấp chuột phải lần nữa."
   },
   "missingPost": {
-    "message": "Không xác định được bài đăng."
+    "message": "Không xác định được bài đăng. Mở bài gốc và nhấp chuột phải vào nội dung."
   },
   "postChanged": {
     "message": "Trang đã thay đổi. Nhấp chuột phải lần nữa."
@@ -394,5 +394,11 @@
   },
   "targetMissed": {
     "message": "GIF vượt $1 KB. Rút ngắn đoạn video hoặc tăng giới hạn."
+  },
+  "invalidVideo": {
+    "message": "Video nhận được không hợp lệ. Hãy thử lại khi video phát được."
+  },
+  "settingsNotSaved": {
+    "message": "Chưa lưu cài đặt. Kiểm tra vị trí tải xuống rồi lưu lại."
   }
 }

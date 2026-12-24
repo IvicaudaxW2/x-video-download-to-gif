@@ -26,6 +26,7 @@ async function ensureOffscreen() {
 async function storedPost(id) { const data=await state(); return data.posts[id]||null; }
 async function listMedia(id) {
   const post = await storedPost(id);
+  if (post?.downloadDisabled && !post.items.length) throw new Error(t('downloadBlocked'));
   return post?.items.length ? post : null;
 }
 
@@ -68,8 +69,9 @@ function waitForPostMedia(postId, tabId, matches, timeout=6500) {
 }
 
 async function queueMedia(post, item, {format, start, end, tabId} = {}) {
-  const {settings} = await chrome.storage.local.get('settings');
+  const {settings,folderKey} = await chrome.storage.local.get(['settings','folderKey']);
   const config = Core.settings(settings);
+  if (config.saveMode==='folder') config.folderKey=folderKey || 'folder';
   if (item.type === 'photo' || format === 'auto') config.format = Core.naturalFormat(item);
   else if (format === 'gif' || format === 'mp4') config.format = format;
   if (config.format === 'gif') {
@@ -82,7 +84,7 @@ async function queueMedia(post, item, {format, start, end, tabId} = {}) {
   const job = {
     id:crypto.randomUUID(), postId:post.id, itemId:item.id, index:item.index,
     format:config.format, filename:Core.filename(post,item,config.format),
-    status:'queued', progress:0, detail:t('queued'), createdAt:Date.now(), updatedAt:Date.now(), tabId, saveMode:config.saveMode,
+    status:'queued', progress:0, detail:t('queued'), createdAt:Date.now(), updatedAt:Date.now(), tabId, saveMode:config.saveMode, folderKey:config.folderKey,
   };
   // One source, two independent jobs with their own download and cancel states.
   const pair = config.format==='gif' && config.keepMp4;

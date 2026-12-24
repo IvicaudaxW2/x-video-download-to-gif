@@ -222,10 +222,10 @@
     "message": "Koneksi ke X terputus. Muat ulang halaman."
   },
   "awaitMedia": {
-    "message": "File yang bisa diunduh tidak ditemukan."
+    "message": "Media belum tersedia. Buka postingan, tunggu hingga dimuat, lalu klik kanan lagi."
   },
   "missingPost": {
-    "message": "Postingan tidak dapat dikenali."
+    "message": "Postingan tidak dikenali. Buka postingan asli dan klik kanan pada media."
   },
   "postChanged": {
     "message": "Halaman berubah. Klik kanan lagi."
@@ -394,5 +394,11 @@
   },
   "targetMissed": {
     "message": "GIF melebihi $1 KB. Perpendek klip atau naikkan batas."
+  },
+  "invalidVideo": {
+    "message": "Video yang diterima tidak valid. Tunggu hingga video bisa diputar, lalu coba lagi."
+  },
+  "settingsNotSaved": {
+    "message": "Pengaturan belum disimpan. Periksa lokasi unduhan dan simpan lagi."
   }
 }

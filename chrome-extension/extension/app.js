@@ -2,8 +2,8 @@ const Core=XGifCore;
 const t=lpText;
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
-const contextFormat=['gif','mp4','auto'].includes(params.get('format')) ? params.get('format') : null;
-const contextItem=params.get('item');
+let contextFormat=['gif','mp4','auto'].includes(params.get('format')) ? params.get('format') : null;
+let contextItem=params.get('item'), savedSettings, lookupRevision=0;
 let currentPost=null,config=Core.DEFAULTS,sourceTab=Number(params.get('source'))||null,poll=null;
 if(params.has('panel'))document.body.className='panel';
 async function request(message) { const result=await chrome.runtime.sendMessage(message);if(!result?.ok)throw new Error(result?.error||t('connection'));return result; }
@@ -70,7 +70,17 @@ function renderPost(post,preserve=false){
   if (contextItem) notice(t(items.length?'selectClip':'chooseMissing'));
   else notice(t('selectItem'));
 }
+// For a number field Chrome exposes both an empty field and unfinished
+// input (e.g. "1e") as ''. Only a deliberately empty field means default.
+function clipsValid(rows){
+  for(const row of rows){
+    const invalid=[...row.querySelectorAll('.clip input')].find(input=>input.validity.badInput);
+    if(invalid){notice(t('clipInvalid'),true);invalid.focus();return false;}
+  }
+  return true;
+}
 async function enqueue(item,row,button){
+  if(!clipsValid([row]))return;
   button.disabled=true;
   try{await request({type:'START_JOB',postId:currentPost.id,itemId:item.id,format:contextFormat,start:row.querySelector('[data-field="start"]')?.value,end:row.querySelector('[data-field="end"]')?.value});notice(t('queuedItem',item.index));await refreshJobs();}
   catch(error){notice(error.message,true);}
@@ -100,40 +110,58 @@ async function waitForPost(id,tabId){
       if(poll!==timer)return;
       if(result.post){clearInterval(poll);poll=null;renderPost(result.post);$('open-post').classList.add('hidden');}
       else if(++attempts>=25){clearInterval(poll);poll=null;notice(t('noMedia'),true);}
-    }catch(error){if(poll!==timer)return;clearInterval(poll);poll=null;notice(error.message,true);}
+    }catch(error){if(poll!==timer)return;clearInterval(poll);poll=null;$('open-post').classList.add('hidden');notice(error.message,true);}
   },1000);
 }
 $('lookup').addEventListener('submit',async event=>{
   event.preventDefault();const input=$('post-url').value.trim();if(!Core.postId(input)){notice(t('invalidLink'),true);return;}
+  const revision=++lookupRevision;
   if(poll){clearInterval(poll);poll=null;}
+  const postId=Core.postId(input);
+  if(postId!==params.get('post')){
+    // The right-click selection belongs to its original post only.
+    for(const key of ['item','format','source','choose'])params.delete(key);
+    params.set('post',postId);
+    contextItem=null;contextFormat=null;sourceTab=null;
+    config=withContextFormat(savedSettings);updateMode();
+    history.replaceState(null,'','?'+params.toString());
+  }
   $('open-post').classList.add('hidden');
   $('media-list').replaceChildren();$('post-heading').classList.add('hidden'); currentPost=null;
   $('read-post').disabled=true;
-  try{const result=await request({type:'LOCATE_POST',url:input});if(result.post)renderPost(result.post);else{notice(t('waitPost'));await waitForPost(result.postId,result.tabId);}}
-  catch(error){notice(error.message,true);}finally{$('read-post').disabled=false;}
+  try{
+    const result=await request({type:'LOCATE_POST',url:input});
+    if(revision!==lookupRevision)return;
+    if(result.post)renderPost(result.post);
+    else{notice(t('waitPost'));await waitForPost(result.postId,result.tabId);}
+  }catch(error){if(revision===lookupRevision)notice(error.message,true);}
+  finally{if(revision===lookupRevision)$('read-post').disabled=false;}
 });
 $('settings').addEventListener('click',()=>chrome.runtime.openOptionsPage());
 $('expand').addEventListener('click',()=>{const query=new URLSearchParams(params);query.set('panel','1');if(currentPost)query.set('post',currentPost.id);if(sourceTab)query.set('source',sourceTab);chrome.tabs.create({url:chrome.runtime.getURL(`app.html?${query}`)});});
 $('open-post').addEventListener('click',()=>request({type:'OPEN_TAB',tabId:sourceTab}).catch(e=>notice(e.message,true)));
 $('save-all').addEventListener('click',async()=>{
-  if(!currentPost||!selectedRows().length)return;$('save-all').disabled=true;
-  const clips=selectedRows().map(row=>({itemId:row.dataset.itemId,start:row.querySelector('[data-field="start"]')?.value,end:row.querySelector('[data-field="end"]')?.value}));
+  const rows=selectedRows();
+  if(!currentPost||!rows.length||!clipsValid(rows))return;
+  $('save-all').disabled=true;
+  const clips=rows.map(row=>({itemId:row.dataset.itemId,start:row.querySelector('[data-field="start"]')?.value,end:row.querySelector('[data-field="end"]')?.value}));
   try{const result=await request({type:'START_BATCH',postId:currentPost.id,format:contextFormat,clips});const failed=result.results.filter(item=>!item.ok);notice(failed.length?failed.map(item=>t('itemError',item.index,item.error)).join(' '):t('queuedCount',result.results.length),Boolean(failed.length));await refreshJobs();}
   catch(error){notice(error.message,true);}finally{syncSelection();}
 });
 $('clear-jobs').addEventListener('click',()=>request({type:'CLEAR_JOBS'}).then(refreshJobs).catch(e=>notice(e.message,true)));
 chrome.storage.onChanged.addListener(async(changes,area)=>{
   if(area==='session'&&changes.jobs)renderJobs(changes.jobs.newValue||[]);
-  if(area==='local'&&changes.settings){config=withContextFormat(changes.settings.newValue);updateMode();if(currentPost)renderPost(currentPost,true);}
+  if(area==='local'&&changes.settings){savedSettings=changes.settings.newValue;config=withContextFormat(savedSettings);updateMode();if(currentPost)renderPost(currentPost,true);}
 });
 function withContextFormat(settings){const config=Core.settings(settings);return contextFormat?{...config,format:contextFormat}:config;}
 function updateMode(){$('mode').textContent=config.format==='auto'?t('byType'):config.format==='gif'?t('gifMode',config.width?`${config.width} px`:t('originalGif'),config.fps):t('mp4Mode');}
 (async()=>{
   try{
     notice(t('initialNotice'));
-    const result=await request({type:'GET_STATE'});config=withContextFormat(result.settings);updateMode();renderJobs(result.jobs);
+    const result=await request({type:'GET_STATE'});savedSettings=result.settings;config=withContextFormat(savedSettings);updateMode();renderJobs(result.jobs);
+    if(lookupRevision)return;
     let id=params.get('post');
-    if(!id){const [tab]=await chrome.tabs.query({active:true,currentWindow:true});id=Core.postId(tab?.url);sourceTab=tab?.id;}
-    if(id){$('post-url').value=`https://x.com/i/status/${id}`;const data=await request({type:'GET_MEDIA',postId:id});if(data.post)renderPost(data.post);else{notice(t('waitPost'));waitForPost(id,sourceTab);}}
-  }catch(error){notice(error.message,true);}
+    if(!id){const [tab]=await chrome.tabs.query({active:true,currentWindow:true});if(lookupRevision)return;id=Core.postId(tab?.url);sourceTab=tab?.id;}
+    if(id){$('post-url').value=`https://x.com/i/status/${id}`;const data=await request({type:'GET_MEDIA',postId:id});if(lookupRevision)return;if(data.post)renderPost(data.post);else{notice(t('waitPost'));waitForPost(id,sourceTab);}}
+  }catch(error){if(!lookupRevision)notice(error.message,true);}
 })();

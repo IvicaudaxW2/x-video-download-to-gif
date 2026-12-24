@@ -26,6 +26,7 @@ const extension=path.resolve(__dirname,'../extension');
       const initial=action==='first'?null:'Previous';
       await page.evaluate(async initial=>{
         const root=await navigator.storage.getDirectory();
+        await chrome.storage.local.remove('folderKey');
         await LoopFolder.put(initial?await root.getDirectoryHandle(initial,{create:true}):null);
         await chrome.storage.local.set({settings:{width:480,saveMode:'downloads'}});
       },initial);
@@ -88,13 +89,14 @@ const extension=path.resolve(__dirname,'../extension');
       if(action==='storage-error'){
         assert.equal(state.writes,1);
         assert.equal(state.mode,'downloads');
-        assert.equal(state.message,await page.evaluate(()=>lpText('connection')));
+        assert.equal(state.folder,initial);
+        assert.equal(state.message,await page.evaluate(()=>lpText('settingsNotSaved')));
         await save.click();
         await ready();
         state=await read();
       }
       const success=['first','replace','restore','storage-error'].includes(action);
-      const expectedFolder=action==='restore'?initial:(success||action==='no-save'?'Selected':initial);
+      const expectedFolder=action==='restore'?initial:(success?'Selected':initial);
       assert.equal(state.folder,expectedFolder,action);
       assert.equal(state.writes,success?(action==='storage-error'?2:1):0,action);
       const messageKey=success?'saved':action==='cancel'?'saveCancelled':'folderAccess';
