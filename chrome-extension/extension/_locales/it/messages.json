@@ -101,6 +101,9 @@
   "restoreFolder": {
     "message": "Ripristina accesso"
   },
+  "folderUnavailable": {
+    "message": "Cartella non disponibile. Nelle impostazioni, scegli “$1” o “$2” e riprova."
+  },
   "folderAccess": {
     "message": "Scegli una cartella o ripristina l’accesso nelle impostazioni."
   },
@@ -400,5 +403,38 @@
   },
   "settingsNotSaved": {
     "message": "Impostazioni non salvate. Controlla la cartella di download e salva di nuovo."
+  },
+  "trimGif": {
+    "message": "Ritaglia GIF…"
+  },
+  "trimVideo": {
+    "message": "Salva estratto come GIF…"
+  },
+  "clipFrom": {
+    "message": "Inizio (s)"
+  },
+  "clipTo": {
+    "message": "Fine (s)"
+  },
+  "playClip": {
+    "message": "Riproduci selezione"
+  },
+  "pauseClip": {
+    "message": "Pausa"
+  },
+  "resetClip": {
+    "message": "Ripristina"
+  },
+  "selectedTime": {
+    "message": "Selezione di $1"
+  },
+  "loopClip": {
+    "message": "Anteprima in loop"
+  },
+  "retryClip": {
+    "message": "Riprova"
+  },
+  "closeClip": {
+    "message": "Chiudi"
   }
 }

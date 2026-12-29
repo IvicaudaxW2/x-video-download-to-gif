@@ -101,6 +101,9 @@
   "restoreFolder": {
     "message": "Zugriff erneuern"
   },
+  "folderUnavailable": {
+    "message": "Der gewählte Ordner ist nicht verfügbar. Wähle in den Einstellungen „$1“ oder „$2“ und versuche es erneut."
+  },
   "folderAccess": {
     "message": "In den Einstellungen einen Ordner wählen oder Zugriff erneuern."
   },
@@ -400,5 +403,38 @@
   },
   "settingsNotSaved": {
     "message": "Einstellungen nicht gespeichert. Prüfe den Downloadordner und speichere erneut."
+  },
+  "trimGif": {
+    "message": "GIF kürzen…"
+  },
+  "trimVideo": {
+    "message": "Ausschnitt als GIF…"
+  },
+  "clipFrom": {
+    "message": "Start (s)"
+  },
+  "clipTo": {
+    "message": "Ende (s)"
+  },
+  "playClip": {
+    "message": "Auswahl abspielen"
+  },
+  "pauseClip": {
+    "message": "Pause"
+  },
+  "resetClip": {
+    "message": "Zurücksetzen"
+  },
+  "selectedTime": {
+    "message": "$1 gewählt"
+  },
+  "loopClip": {
+    "message": "Endlosvorschau"
+  },
+  "retryClip": {
+    "message": "Erneut versuchen"
+  },
+  "closeClip": {
+    "message": "Schließen"
   }
 }

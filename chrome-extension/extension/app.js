@@ -53,6 +53,20 @@ function renderPost(post,preserve=false){
     }
     const action=element('div','media-action'),save=element('button','primary',t(format==='image'?'downloadImage':format==='mp4'?'downloadMp4':'downloadGif'));save.type='button';save.dataset.action='save';
     save.addEventListener('click',()=>enqueue(item,row,save));action.append(save);content.append(action);
+    if(item.type!=='photo'){
+      const trim=element('button','text-button',t(item.type==='animated_gif'?'trimGif':'trimVideo'));
+      trim.type='button';
+      trim.addEventListener('click',async()=>{
+        if(!clipsValid([row]))return;
+        trim.disabled=true;
+        const fields=[...row.querySelectorAll('.clip input')];
+        const range=fields.map(input=>input.value===''?null:input.valueAsNumber);
+        try{await request({type:'OPEN_TRIM',postId:post.id,itemId:item.id,url:item.url,mediaType:item.type,range});}
+        catch(error){notice(error.message,true);}
+        finally{trim.disabled=false;}
+      });
+      action.append(trim);
+    }
     if(items.length>1){
       const check=element('input','pick');
       check.type='checkbox'; check.checked=kept?kept.has(item.id):!params.has('choose');

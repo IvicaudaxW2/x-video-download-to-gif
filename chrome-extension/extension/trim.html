@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LoopPerch</title>
+  <link rel="icon" href="icons/32.png">
+  <link rel="stylesheet" href="trim.css">
+  <script src="i18n.js"></script>
+  <script src="core.js"></script>
+  <script defer src="trim.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icons/48.png" width="32" height="32" alt="LoopPerch">
+    <h1 id="title" data-i18n="trimGif"></h1>
+    <button id="settings" data-i18n-label="settings" data-i18n-title="settings">
+      <svg viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+    </button>
+  </header>
+  <div class="stage">
+    <video muted playsinline disablepictureinpicture></video>
+    <div id="loading" role="status" data-i18n="readingMedia"></div>
+  </div>
+  <section id="controls" inert>
+    <div class="transport">
+      <button id="play" data-i18n-label="playClip">
+        <svg viewBox="0 0 24 24"><path d="M7 5L19 12L7 19Z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M6 5H10V19H6ZM14 5H18V19H14Z"/></svg>
+      </button>
+      <span class="time"><b id="current">0:00.00</b> / <span id="duration">0:00.00</span></span>
+      <span id="selected"></span>
+    </div>
+    <div class="rail">
+      <div id="track">
+        <canvas id="frames" width="1000" height="88"></canvas>
+        <div id="window">
+          <div class="handle" role="slider" tabindex="0" id="start-handle" data-i18n-label="clipFrom"></div>
+          <div class="handle" role="slider" tabindex="0" id="end-handle" data-i18n-label="clipTo"></div>
+        </div>
+        <div id="needle"></div>
+      </div>
+    </div>
+    <div class="fields">
+      <label><span data-i18n="clipFrom"></span><input id="start" type="number" step="0.01" min="0" required></label>
+      <label><span data-i18n="clipTo"></span><input id="end" type="number" step="0.01" min="0" required></label>
+      <button id="reset" data-i18n="resetClip"></button>
+    </div>
+  </section>
+  <footer>
+    <div>
+      <p id="status" role="status"></p>
+      <p id="summary"></p>
+    </div>
+    <button id="cancel" data-i18n="cancel"></button>
+    <button id="retry" hidden data-i18n="retryClip"></button>
+    <button id="export" disabled>
+      <svg viewBox="0 0 24 24"><path d="M12 3V15M7 10L12 15L17 10M4 16V20H20V16"/></svg>
+      <span data-i18n="downloadGif"></span>
+    </button>
+  </footer>
+</main>
+</body></html>

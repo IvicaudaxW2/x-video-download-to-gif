@@ -101,6 +101,9 @@
   "restoreFolder": {
     "message": "恢復存取"
   },
+  "folderUnavailable": {
+    "message": "無法使用指定資料夾。請在設定中改用「$1」或「$2」，然後再試一次。"
+  },
   "folderAccess": {
     "message": "請在設定中選擇下載資料夾或恢復存取。"
   },
@@ -400,5 +403,38 @@
   },
   "settingsNotSaved": {
     "message": "設定未儲存。請確認下載位置後重新儲存。"
+  },
+  "trimGif": {
+    "message": "擷取 GIF…"
+  },
+  "trimVideo": {
+    "message": "擷取並轉為 GIF…"
+  },
+  "clipFrom": {
+    "message": "開始（秒）"
+  },
+  "clipTo": {
+    "message": "結束（秒）"
+  },
+  "playClip": {
+    "message": "播放選取片段"
+  },
+  "pauseClip": {
+    "message": "暫停"
+  },
+  "resetClip": {
+    "message": "重設"
+  },
+  "selectedTime": {
+    "message": "已選 $1"
+  },
+  "loopClip": {
+    "message": "循環預覽"
+  },
+  "retryClip": {
+    "message": "重試"
+  },
+  "closeClip": {
+    "message": "關閉"
   }
 }

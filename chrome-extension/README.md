@@ -2,19 +2,23 @@
 
 **在 X 播放器的右键菜单选「转为 GIF」**（英文界面为 **Convert to GIF**），即可把普通短视频转成动图。可以直接转换短视频，也可以只选取想分享的几秒，按需调整宽度和帧率。转换在浏览器本机完成，关闭弹窗后仍会继续，完成后保存到指定文件夹。
 
-## LoopPerch 0.5.1
+## LoopPerch 0.6.0
+
+右键动图选「截取 GIF…」，右键短视频选「截取并转为 GIF…」。拖动选区两端或输入起止时间，循环预览后点击「下载 GIF」。同时保存 GIF 和 MP4 时，可分别查看两个文件的保存结果。
 
 选好下载文件夹后，点一次「保存设置」即可。如果目录仍在读取，扩展会等它准备好，再显示「已保存」。
 
-[下载 GitHub 版及校验文件](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.5.1) · [Chrome 应用商店](https://chromewebstore.google.com/detail/loopperch/ekfmhmcefdbbapkgfnnjchkcicmkdfoc)
+[下载 GitHub 版及校验文件](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.6.0) · [Chrome 应用商店](https://chromewebstore.google.com/detail/loopperch/ekfmhmcefdbbapkgfnnjchkcicmkdfoc)
 
 - 原有右键菜单中的「下载本帖全部媒体」保持立即批量保存。多项媒体还可点击「选择下载…」，勾选想保存的几项。单击某项自己的保存按钮仍然只保存该项。
 - 在设置中可以开启「下载 GIF 时同时保存完整的原始 MP4」。两份文件共用一次媒体读取，随后分别保存，分别显示进度。取消一项不会取消另外一项。选择每次询问位置时会有两次保存对话框。
 - GIF 大小目标默认关闭，可选 1、2、5 MB 或自定义 50–100000 KB（1 KB = 1000 字节）。插件会按需降低分辨率和帧率，最多尝试六组参数，保留指定时间范围。不能达到目标的 GIF 会提示调整，不会输出超限文件。原始 MP4 不受 GIF 体积目标约束。
-- 在时间线右键选好媒体后，若信息尚未到齐，插件会在原有等待时间内自动复查当前页。找不到可用文件时在原页提示，未接入外部解析。主动选取媒体或需要裁剪长视频时，仍会打开原有面板。
+- 在时间线右键选好媒体后，若信息尚未到齐，插件会在原有等待时间内自动复查当前页。找不到可用文件时在原页提示，未接入外部解析。需要裁剪长视频时会打开截取窗口。
 - 支持简体中文、繁体中文、英文、日文、韩文、西班牙文、巴西葡萄牙文、法文、德文、意大利文、印度尼西亚文、越南文和土耳其文。仍然从右键菜单操作，无需新增权限。
 
-## LoopPerch 0.5.1 · X video to GIF
+## LoopPerch 0.6.0 · X video to GIF
+
+Choose **Trim GIF…** on a GIF or **Trim to GIF…** on a short video. Drag the handles or enter start and end times, preview the loop, then click **Download GIF**. One-click downloads still work as before.
 
 After choosing a folder, click **Save settings** once. LoopPerch waits for the folder to be ready and confirms when your settings are saved.
 
@@ -37,7 +41,7 @@ Right-click media in a post with several attachments and choose **Choose media�
 
 ## 使用
 
-- 视频可选 **转为 GIF** 或 **下载 MP4**。超过 30 秒的视频可在面板中截取片段。
+- 视频可选 **转为 GIF** 或 **下载 MP4**。超过 30 秒的视频选择 **转为 GIF** 后会打开截取窗口。
 - 动图显示 **下载 GIF**，保存可播放的 `.gif` 文件。
 - 静态图片显示 **下载图片**。默认保留 X 提供的原图，可在设置中限制最长边。
 - **下载本帖全部媒体** 按帖内顺序保存，图片按设置尺寸下载，动图用 GIF，视频用 MP4。

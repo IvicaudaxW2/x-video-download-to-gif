@@ -101,6 +101,9 @@
   "restoreFolder": {
     "message": "Rétablir l’accès"
   },
+  "folderUnavailable": {
+    "message": "Dossier indisponible. Dans les paramètres, choisissez « $1 » ou « $2 », puis réessayez."
+  },
   "folderAccess": {
     "message": "Choisissez un dossier ou rétablissez l’accès dans les paramètres."
   },
@@ -400,5 +403,38 @@
   },
   "settingsNotSaved": {
     "message": "Paramètres non enregistrés. Vérifiez le dossier de téléchargement et enregistrez à nouveau."
+  },
+  "trimGif": {
+    "message": "Raccourcir le GIF…"
+  },
+  "trimVideo": {
+    "message": "Extrait en GIF…"
+  },
+  "clipFrom": {
+    "message": "Début (s)"
+  },
+  "clipTo": {
+    "message": "Fin (s)"
+  },
+  "playClip": {
+    "message": "Lire la sélection"
+  },
+  "pauseClip": {
+    "message": "Pause"
+  },
+  "resetClip": {
+    "message": "Réinitialiser"
+  },
+  "selectedTime": {
+    "message": "Sélection de $1"
+  },
+  "loopClip": {
+    "message": "Aperçu en boucle"
+  },
+  "retryClip": {
+    "message": "Réessayer"
+  },
+  "closeClip": {
+    "message": "Fermer"
   }
 }

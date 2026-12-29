@@ -315,8 +315,13 @@
   function addCommands(menu, original, context, selectionAnchor) {
     const commands = [];
     if (context.type === 'photo') commands.push(['xgif-photo','downloadImage']);
-    else if (context.type === 'animated_gif') commands.push(['xgif-save','downloadGif']);
-    else commands.push(['xgif-convert','convertGif'],['xgif-save','downloadMp4']);
+    else if (context.type === 'animated_gif') commands.push(['xgif-save','downloadGif'],['xgif-trim','trimGif']);
+    else {
+      commands.push(['xgif-convert','convertGif'],['xgif-save','downloadMp4']);
+      const post=posts.get(context.postId);
+      const item=post && Core.selectContextItem(post,context);
+      if (!item || item.duration<=Core.DEFAULTS.maxSeconds) commands.push(['xgif-trim','trimVideo']);
+    }
     let batch, choose, grid;
 
     const group = document.createElement('div');

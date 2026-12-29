@@ -4,9 +4,17 @@
 
 Right-click an X video and choose **Convert to GIF**. Pick up to 30 seconds and turn the clip into a GIF in Chrome, without uploading the video.
 
-**[从 Chrome 应用商店安装 · Add to Chrome](https://chromewebstore.google.com/detail/loopperch/ekfmhmcefdbbapkgfnnjchkcicmkdfoc)** · **[GitHub 下载 0.5.1 · Download](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.5.1)** · [使用说明 · Guide](chrome-extension/README.md) · [隐私政策 · Privacy](docs/loopperch-privacy.md)
+**[从 Chrome 应用商店安装 · Add to Chrome](https://chromewebstore.google.com/detail/loopperch/ekfmhmcefdbbapkgfnnjchkcicmkdfoc)** · **[GitHub 下载 0.6.0 · Download](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.6.0)** · [使用说明 · Guide](chrome-extension/README.md) · [隐私政策 · Privacy](docs/loopperch-privacy.md)
 
 ![LoopPerch 小黄鸟演示在 X 播放器右键选择「转为 GIF」 · Right-click an X video to convert it to GIF](docs/screenshots/loopperch-video-to-gif.png)
+
+## 截取 GIF 和视频片段 · Trim a GIF or video
+
+右键动图，选「截取 GIF…」。右键短视频，选「截取并转为 GIF…」。拖动两端的黄色手柄，循环预览选中的片段，再点「下载 GIF」。想保存整张动图，直接选「下载 GIF」即可。
+
+Right-click a GIF and choose **Trim GIF…** or choose **Trim to GIF…** on a short video. Drag the yellow handles to preview your selection on a loop, then click **Download GIF**. For the entire animation, use **Download GIF** directly from the menu.
+
+![LoopPerch 截取窗口，选中第 0.5 到 1.5 秒 · LoopPerch clip preview from 0.5 to 1.5 seconds](docs/screenshots/loopperch-trim.png)
 
 ## 第一次使用 · Quick start
 
@@ -22,9 +30,11 @@ Refresh open X tabs after installing. Right-click a video to try the menu. For a
 
 ### 从 GitHub 手动安装 · Install from GitHub
 
-商店和 GitHub 的版本可能不同，请只启用一个版本。0.5.1 改进了下载文件夹设置，选好文件夹后点一次「保存设置」即可。
+截取窗口从 0.6.0 起提供。商店和 GitHub 的版本可能不同，请只启用一个版本。
 
-1. 在 [Release](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.5.1) 下载并解压 `loopperch-chrome.zip`。可用同页的 `loopperch-SHA256SUMS.txt` 核对 SHA-256。
+The clip editor requires version 0.6.0 or later. Store updates can arrive later than GitHub releases.
+
+1. 在 [Release](https://github.com/IvicaudaxW2/x-video-download-to-gif/releases/tag/loopperch-v0.6.0) 下载并解压 `loopperch-chrome.zip`。可用同页的 `loopperch-SHA256SUMS.txt` 核对 SHA-256。
 2. 打开 `chrome://extensions`，开启「开发者模式」，点击「加载未打包的扩展程序」。
 3. 选择包含 `manifest.json` 的文件夹，然后刷新 X 页面。更新时用新版文件替换原目录中的文件，点击「重新加载」并刷新 X。
 

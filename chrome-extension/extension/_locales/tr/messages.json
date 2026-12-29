@@ -101,6 +101,9 @@
   "restoreFolder": {
     "message": "Erişimi yenile"
   },
+  "folderUnavailable": {
+    "message": "Seçilen klasör kullanılamıyor. Ayarlarda “$1” veya “$2” seçeneğini belirleyip tekrar deneyin."
+  },
   "folderAccess": {
     "message": "Ayarlarda klasör seçin veya erişimi yenileyin."
   },
@@ -400,5 +403,38 @@
   },
   "settingsNotSaved": {
     "message": "Ayarlar kaydedilmedi. İndirme konumunu kontrol edip tekrar kaydedin."
+  },
+  "trimGif": {
+    "message": "GIF’i kırp…"
+  },
+  "trimVideo": {
+    "message": "Kesiti GIF’e dönüştür…"
+  },
+  "clipFrom": {
+    "message": "Başlangıç (sn)"
+  },
+  "clipTo": {
+    "message": "Bitiş (sn)"
+  },
+  "playClip": {
+    "message": "Seçimi oynat"
+  },
+  "pauseClip": {
+    "message": "Duraklat"
+  },
+  "resetClip": {
+    "message": "Sıfırla"
+  },
+  "selectedTime": {
+    "message": "$1 seçildi"
+  },
+  "loopClip": {
+    "message": "Döngü önizlemesi"
+  },
+  "retryClip": {
+    "message": "Tekrar dene"
+  },
+  "closeClip": {
+    "message": "Kapat"
   }
 }

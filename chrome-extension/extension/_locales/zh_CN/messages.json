@@ -101,6 +101,9 @@
   "restoreFolder": {
     "message": "恢复访问"
   },
+  "folderUnavailable": {
+    "message": "无法使用指定文件夹。请在设置中改用“$1”或“$2”，然后重试。"
+  },
   "folderAccess": {
     "message": "请在设置里选择下载文件夹或恢复访问。"
   },
@@ -400,5 +403,38 @@
   },
   "settingsNotSaved": {
     "message": "设置未保存。请检查下载位置后重新保存。"
+  },
+  "trimGif": {
+    "message": "截取 GIF…"
+  },
+  "trimVideo": {
+    "message": "截取并转为 GIF…"
+  },
+  "clipFrom": {
+    "message": "开始（秒）"
+  },
+  "clipTo": {
+    "message": "结束（秒）"
+  },
+  "playClip": {
+    "message": "播放选段"
+  },
+  "pauseClip": {
+    "message": "暂停"
+  },
+  "resetClip": {
+    "message": "重置"
+  },
+  "selectedTime": {
+    "message": "已选 $1"
+  },
+  "loopClip": {
+    "message": "循环预览"
+  },
+  "retryClip": {
+    "message": "重试"
+  },
+  "closeClip": {
+    "message": "关闭"
   }
 }

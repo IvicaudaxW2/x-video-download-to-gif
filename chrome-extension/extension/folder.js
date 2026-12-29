@@ -1,5 +1,9 @@
 globalThis.LoopFolder = (() => {
   const readWrite = {mode:'readwrite'};
+  const unavailable = () => lpText('folderUnavailable',lpText('chromeFolder'),lpText('askFolder'));
+  class FolderStorageError extends Error {
+    constructor() { super(unavailable()); }
+  }
 
   async function access(mode, operation) {
     const db = await new Promise((resolve, reject) => {
@@ -21,8 +25,9 @@ globalThis.LoopFolder = (() => {
 
   // Old installations stored the handle under 'folder'. Offscreen documents
   // have no storage API, so the worker sends the selected key with each job.
-  async function get(key) {
+  async function get(key, signal) {
     if (!key && chrome.storage?.local) key = (await chrome.storage.local.get('folderKey')).folderKey;
+    signal?.throwIfAborted();
     return access('readonly', store => store.get(key || 'folder'));
   }
   const put = (handle, key='folder') => access('readwrite', store => store.put(handle, key));
@@ -35,7 +40,7 @@ globalThis.LoopFolder = (() => {
       if (!selection) return chrome.storage.local.set({settings});
       const folderKey = 'folder:' + crypto.randomUUID();
       try { await put(selection, folderKey); }
-      catch { throw new Error(lpText('folderAccess')); }
+      catch { throw new FolderStorageError(); }
       try { await chrome.storage.local.set({settings, folderKey}); }
       catch (error) {
         await drop(folderKey).catch(() => {});
@@ -56,7 +61,10 @@ globalThis.LoopFolder = (() => {
       } catch { /* A later folder change can reclaim stale handles. */ }
     });
   }
-  const permitted = async handle => !!handle && (await handle.queryPermission(readWrite)) === 'granted';
+  async function permitted(handle) {
+    try { return !!handle && (await handle.queryPermission(readWrite)) === 'granted'; }
+    catch { return false; }
+  }
 
   async function choose() {
     const handle = await showDirectoryPicker({id:'loopperch-downloads', startIn:'downloads', ...readWrite});
@@ -99,5 +107,5 @@ globalThis.LoopFolder = (() => {
     return name;
   }
 
-  return {get, put, choose, permitted, saveSettings, write, readWrite};
+  return {get, put, choose, permitted, saveSettings, write, readWrite, unavailable, FolderStorageError};
 })();

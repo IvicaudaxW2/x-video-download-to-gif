@@ -75,13 +75,32 @@
     const items=(Array.isArray(raw.items)?raw.items:[]).slice(0,20).map(cleanItem).filter(Boolean);
     const unique=[...new Map(items.map(item=>[item.url,item])).values()];
     const downloadDisabled = raw.downloadDisabled === true;
+    const denied=downloadDisabled && Array.isArray(raw.denied)
+      ? raw.denied.filter(k=>typeof k==='string' && /^(id:[\w-]{1,80}|pos:\d{1,2})$/.test(k)).slice(0,40) : [];
     if (!unique.length && !downloadDisabled) return null;
     return {id:String(raw.id),author:String(raw.author||'x').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,30)||'x',
-      text:String(raw.text||'').slice(0,180),items:unique,...(downloadDisabled ? {downloadDisabled} : {})};
+      text:String(raw.text||'').slice(0,180),items:unique,...(downloadDisabled ? {downloadDisabled} : {}),
+      ...(denied.length?{denied}:{})};
   }
   function mergePost(previous, next) {
     if (!previous || (next.downloadDisabled && !previous.downloadDisabled)) return next;
     if (previous.downloadDisabled && !next.downloadDisabled) return previous;
+    if (previous.downloadDisabled && next.downloadDisabled) {
+      // Remember explicit denials, not missing variants. A permitted item
+      // may acquire its first MP4 in a later response.
+      if(previous.denied?.length && next.denied?.length){
+        const denied=new Set([...previous.denied,...next.denied]);
+        const allowed=new Map();
+        for(const item of [...previous.items,...next.items]){
+          if(!denied.has('id:'+item.id) && !denied.has('pos:'+item.index))allowed.set(item.id,item);
+        }
+        return {...next,denied:[...denied],items:[...allowed.values()].sort((a,b)=>a.index-b.index)};
+      }
+      // Legacy snapshots with no per-item information must stay restrictive.
+      const items=next.items.filter(item=>previous.items.some(old=>
+        old.type===item.type && urlPath(old.url)===urlPath(item.url)));
+      return {...next,items,denied:[]};
+    }
     return next.items.length >= previous.items.length ? next : previous;
   }
   function collectPosts(payload) {
@@ -97,12 +116,14 @@
       if (id && Array.isArray(media)) {
         const user=node.core?.user_results?.result;
         const author=user?.legacy?.screen_name||user?.core?.screen_name||node.user?.screen_name||'x';
-        let downloadDisabled = false;
+        const denied=[];
         const items=media.map((m,index)=> {
           if (!['animated_gif','video','photo'].includes(m?.type)) return null;
           if (m.allow_download===false || m.allow_download_status?.allow_download===false ||
               m.is_downloadable===false || m.video_info?.allow_download===false) {
-            downloadDisabled = true;
+            const id=String(m.id_str||m.media_key||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80);
+            if(id)denied.push('id:'+id);
+            denied.push('pos:'+(index+1));
             return null;
           }
           const sources=[m.video_info?.variants,m.variants].find(v=>Array.isArray(v) && v.length) || [];
@@ -115,12 +136,30 @@
             height:m.original_info?.height||m.sizes?.large?.h||m.height,
             duration:(m.video_info?.duration_millis||m.duration_ms||0)/1000},index);
         }).filter(Boolean);
-        const post=cleanPost({id,author,text:legacy.full_text||legacy.text||node.text,items,downloadDisabled});
+        const post=cleanPost({id,author,text:legacy.full_text||legacy.text||node.text,items,downloadDisabled:denied.length>0,denied});
         if (post) found.set(post.id,mergePost(found.get(post.id),post));
       }
       for (const value of Object.values(node)) if (value && typeof value==='object') stack.push(value);
     }
     return [...found.values()];
+  }
+  // Use integer centiseconds, as in the GIF file. Cross the 30s limit by
+  // sliding the other endpoint along, never by silently cutting on export.
+  function trimRange(duration, range, part, value) {
+    const ticks=n=>Math.round(n*100);
+    const total=Math.max(1,ticks(duration)), min=Math.min(total,10), max=DEFAULTS.maxSeconds*100;
+    const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+    let [a,b]=range.map(ticks);
+    const next=ticks(value);
+    if(part==='move'){
+      const span=b-a;
+      a=clamp(next,0,total-span); b=a+span;
+    }else if(part==='start'){
+      a=clamp(next,0,b-min); b=Math.min(b,a+max);
+    }else{
+      b=clamp(next,a+min,total); a=Math.max(a,b-max);
+    }
+    return [a/100,b/100];
   }
   function clipPlan(duration, start, end, config) {
     if (!Number.isFinite(duration)||duration<=0) throw new Error(message('clipDuration','Could not read the video duration.'));
@@ -135,9 +174,14 @@
     return {start:from,end:clipEnd,frames};
   }
   function gifFrameDelay(plan,frame,fps) {
-    // GIF stores centiseconds. Round timestamps so each frame carries the previous rounding error.
-    const end=Math.min(plan.end-plan.start,(frame+1)/fps);
-    return 10*Math.max(1,Math.round(100*end)-Math.round(100*frame/fps));
+    // Chromium displays delays <= 1 centisecond for 100 ms. Reserve two ticks
+    // for the last sample, borrowing only from its neighbour (at most 20 fps).
+    // https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/platform/graphics/deferred_image_decoder.cc#L271-L285
+    // Subtract in integer microseconds so 5.145 - 3.64 rounds to 151 ticks.
+    const spanUs=Math.round(plan.end*1e6)-Math.round(plan.start*1e6);
+    const total=Math.max(2,Math.round(spanUs/10000));
+    const boundary=i=>i===plan.frames ? total : Math.min(Math.round(100*i/fps),total-2);
+    return 10*(boundary(frame+1)-boundary(frame));
   }
   function outputSize(width,height,limit) {
     if (!width||!height) throw new Error(message('sourceDimensions','Could not read the source dimensions.'));
@@ -186,7 +230,7 @@
     const nextFps=nextWidth<160 || ratio<0.6 ? Math.max(5,Math.floor(fps*0.8)) : fps;
     return {width:nextWidth,fps:nextFps};
   }
-  const api={smallerGif,DEFAULTS,MiB,postId,mediaURL,nativeGifURL,imageURL,photoURL,imageExtension,naturalFormat,settings,cleanItem,cleanPost,mergePost,collectPosts,clipPlan,gifFrameDelay,outputSize,imageSize,filename,withExtension,selectContextItem};
+  const api={trimRange,smallerGif,DEFAULTS,MiB,postId,mediaURL,nativeGifURL,imageURL,photoURL,imageExtension,naturalFormat,settings,cleanItem,cleanPost,mergePost,collectPosts,clipPlan,gifFrameDelay,outputSize,imageSize,filename,withExtension,selectContextItem};
   globalThis.XGifCore=Object.freeze(api);
   if (typeof module!=='undefined') module.exports=api;
 })();

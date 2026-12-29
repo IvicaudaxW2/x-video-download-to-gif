@@ -101,6 +101,9 @@
   "restoreFolder": {
     "message": "Restore access"
   },
+  "folderUnavailable": {
+    "message": "Can’t use the selected folder. In Settings, choose “$1” or “$2” and try again."
+  },
   "folderAccess": {
     "message": "Choose a download folder or restore access in Settings."
   },
@@ -400,5 +403,38 @@
   },
   "settingsNotSaved": {
     "message": "Settings not saved. Check the download location and save again."
+  },
+  "trimGif": {
+    "message": "Trim GIF…"
+  },
+  "trimVideo": {
+    "message": "Trim to GIF…"
+  },
+  "clipFrom": {
+    "message": "Start (s)"
+  },
+  "clipTo": {
+    "message": "End (s)"
+  },
+  "playClip": {
+    "message": "Play selection"
+  },
+  "pauseClip": {
+    "message": "Pause"
+  },
+  "resetClip": {
+    "message": "Reset"
+  },
+  "selectedTime": {
+    "message": "$1 selected"
+  },
+  "loopClip": {
+    "message": "Loop preview"
+  },
+  "retryClip": {
+    "message": "Retry"
+  },
+  "closeClip": {
+    "message": "Close"
   }
 }

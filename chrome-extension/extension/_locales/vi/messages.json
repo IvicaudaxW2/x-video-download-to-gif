@@ -101,6 +101,9 @@
   "restoreFolder": {
     "message": "Khôi phục quyền"
   },
+  "folderUnavailable": {
+    "message": "Không thể dùng thư mục đã chọn. Trong Cài đặt, chọn “$1” hoặc “$2” rồi thử lại."
+  },
   "folderAccess": {
     "message": "Chọn thư mục hoặc khôi phục quyền trong Cài đặt."
   },
@@ -400,5 +403,38 @@
   },
   "settingsNotSaved": {
     "message": "Chưa lưu cài đặt. Kiểm tra vị trí tải xuống rồi lưu lại."
+  },
+  "trimGif": {
+    "message": "Cắt GIF…"
+  },
+  "trimVideo": {
+    "message": "Cắt và chuyển thành GIF…"
+  },
+  "clipFrom": {
+    "message": "Bắt đầu (s)"
+  },
+  "clipTo": {
+    "message": "Kết thúc (s)"
+  },
+  "playClip": {
+    "message": "Phát đoạn đã chọn"
+  },
+  "pauseClip": {
+    "message": "Tạm dừng"
+  },
+  "resetClip": {
+    "message": "Đặt lại"
+  },
+  "selectedTime": {
+    "message": "Đã chọn $1"
+  },
+  "loopClip": {
+    "message": "Xem trước lặp lại"
+  },
+  "retryClip": {
+    "message": "Thử lại"
+  },
+  "closeClip": {
+    "message": "Đóng"
   }
 }

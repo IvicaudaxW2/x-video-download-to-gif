@@ -21,7 +21,7 @@ const pass=label=>console.log('PASS:',label);
     const base=new URL('/',worker.url()).href;
     const page=await context.newPage();
     await page.goto(base+'options.html');
-    const ready=()=>page.locator('#settings-fields:enabled').waitFor();
+    const ready=()=>page.locator('#choose-folder:enabled').waitFor({state:'attached'});
     await ready();
     await page.evaluate(async()=>{
       const root=await navigator.storage.getDirectory();
@@ -86,6 +86,23 @@ const pass=label=>console.log('PASS:',label);
     assert.equal(data.status,0,String(data.stderr));
     const off=await context.newPage();
     await off.goto(base+'offscreen.html');
+    const failed=await off.evaluate(async()=>{
+      const open=indexedDB.open, send=chrome.runtime.sendMessage, events=[];
+      try{
+        indexedDB.open=()=>{throw new DOMException('Internal error opening backing store for indexedDB.open.','UnknownError');};
+        chrome.runtime.sendMessage=async m=>{events.push(m);return {ok:true};};
+        queue.push({id:'missing-db',locale:'en-US',config:{saveMode:'folder',format:'gif',folderKey:'unavailable'}});
+        await runQueue();
+        return events;
+      }finally{indexedDB.open=open;chrome.runtime.sendMessage=send;}
+    });
+    assert.equal(failed.length,1);
+    assert.equal(failed[0].type,'JOB_ERROR');
+    assert.equal(failed[0].settings,true);
+    assert.match(failed[0].error,/Chrome downloads/);
+    assert.match(failed[0].error,/Ask where to save each file/);
+    assert.doesNotMatch(failed[0].error,/indexedDB|backing store/i);
+    pass('unreadable folder settings stop the job before fetching and offer the Settings action');
     const responses=await off.evaluate(async encoded=>{
       const valid=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
       const firstBox=new DataView(valid.buffer).getUint32(0);

@@ -26,6 +26,8 @@ fs.mkdirSync(out,{recursive:true});
       const validity=await page.evaluate(()=>[document.body.scrollWidth,document.querySelector('[data-i18n=gifSize]').textContent]);
       const loaded=actual[1]===title && actual[2]===summary;
       if(loaded){
+        const warning=await page.evaluate(()=>LoopFolder.unavailable());
+        assert.ok(warning.includes(dict.chromeFolder.message)&&warning.includes(dict.askFolder.message),locale+' folder alternatives');
         const labels=await worker.evaluate(()=>['awaitMedia','missingPost','downloadGif','convertGif','downloadBlocked'].map(k=>chrome.i18n.getMessage(k)));
         assert.deepEqual(labels,['awaitMedia','missingPost','downloadGif','convertGif','downloadBlocked'].map(k=>dict[k].message));
         assert.equal(validity[1],dict.gifSize.message);assert.ok(validity[0]<=430);}

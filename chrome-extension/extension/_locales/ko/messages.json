@@ -101,6 +101,9 @@
   "restoreFolder": {
     "message": "접근 권한 복구"
   },
+  "folderUnavailable": {
+    "message": "지정한 폴더를 사용할 수 없습니다. 설정에서 ‘$1’ 또는 ‘$2’을 선택한 후 다시 시도하세요."
+  },
   "folderAccess": {
     "message": "설정에서 폴더를 선택하거나 접근 권한을 복구하세요."
   },
@@ -400,5 +403,38 @@
   },
   "settingsNotSaved": {
     "message": "설정을 저장하지 못했습니다. 다운로드 위치를 확인하고 다시 저장하세요."
+  },
+  "trimGif": {
+    "message": "GIF 구간 자르기…"
+  },
+  "trimVideo": {
+    "message": "구간을 GIF로 변환…"
+  },
+  "clipFrom": {
+    "message": "시작(초)"
+  },
+  "clipTo": {
+    "message": "끝(초)"
+  },
+  "playClip": {
+    "message": "선택 구간 재생"
+  },
+  "pauseClip": {
+    "message": "일시 정지"
+  },
+  "resetClip": {
+    "message": "초기화"
+  },
+  "selectedTime": {
+    "message": "$1 선택됨"
+  },
+  "loopClip": {
+    "message": "반복 미리보기"
+  },
+  "retryClip": {
+    "message": "다시 시도"
+  },
+  "closeClip": {
+    "message": "닫기"
   }
 }

@@ -5,7 +5,10 @@ let running=false,active=null;
 const notify=message=>chrome.runtime.sendMessage(message).catch(()=>null);
 function abortError() { return new DOMException(t('canceled'),'AbortError'); }
 function check(id) { if (cancelled.has(id)) throw abortError(); }
-function progress(job,status,percent,detail) { return notify({type:'JOB_PROGRESS',id:job.id,status,progress:percent,detail}); }
+function progress(job,status,percent,detail) {
+  if(job.preview) return job.preview(detail);
+  return notify({type:'JOB_PROGRESS',id:job.id,status,progress:percent,detail});
+}
 function adjustable(message) { return Object.assign(new Error(message),{settings:true}); }
 function sourceTooLarge(size,job,image) {
   const mib = (size/Core.MiB).toFixed(1);
@@ -191,8 +194,12 @@ async function runQueue() {
       let deadline=setTimeout(()=>controller.abort(),90000);
       try {
         await lpSetLocale(job.locale);
-        const folder = job.config.saveMode==='folder' ? await LoopFolder.get(job.config.folderKey) : null;
-        if (job.config.saveMode==='folder' && !(await LoopFolder.permitted(folder))) throw adjustable(t('folderAccess'));
+        let folder;
+        if (job.config.saveMode==='folder') {
+          try { folder=await LoopFolder.get(job.config.folderKey); }
+          catch { throw adjustable(LoopFolder.unavailable()); }
+          if (!(await LoopFolder.permitted(folder))) throw adjustable(t('folderAccess'));
+        }
         await progress(job,'fetching',0,t('readingMedia'));
         const original=job.shared?.blob || await fetchMedia(job,controller.signal);
         if(job.shared) job.shared.blob=original;
@@ -224,19 +231,76 @@ async function runQueue() {
     }
   } finally {running=false;}
 }
+// Keep the verified source in the offscreen document. The editor gets a
+// temporary URL only; an accepted export retains its Blob even after close.
+const previews=new Map();
+chrome.runtime.onConnect.addListener(port=>{
+  if(port.name!=='trim' || !port.sender?.url?.startsWith(chrome.runtime.getURL('trim.html?'))) return;
+  const id=crypto.randomUUID(), controller=new AbortController();
+  let closed=false;
+  const send=data=>{if(!closed)port.postMessage(data);};
+  port.onDisconnect.addListener(()=>{
+    closed=true;controller.abort();
+    const source=previews.get(id);
+    if(!source)return;
+    URL.revokeObjectURL(source.url);
+    // The editor may disappear while the service worker is registering a
+    // save. Only hold an explicitly submitted Blob through this handoff.
+    if(source.submitted)source.expiry=setTimeout(()=>previews.delete(id),15000);
+    else previews.delete(id);
+  });
+  port.onMessage.addListener(message=>{
+    const source=previews.get(id);
+    if(source && message.submitting!==undefined)source.submitted=message.submitting;
+  });
+  port.onMessage.addListener(async function prepare({item,config,locale}){
+    port.onMessage.removeListener(prepare);
+    const timer=setTimeout(()=>controller.abort(),90000);
+    try {
+      await lpSetLocale(locale);
+      const job={id,item,config:{...Core.settings(config),format:'gif'},preview:detail=>send({detail})};
+      const blob=await fetchMedia(job,controller.signal);
+      controller.signal.throwIfAborted();
+      const url=URL.createObjectURL(blob);
+      previews.set(id,{blob,url,source:item.url});
+      send({id,url});
+    }catch(error){
+      send({error:controller.signal.aborted?t('timeout'):error.message});
+    }finally{clearTimeout(timer);}
+  });
+});
 chrome.runtime.onMessage.addListener((message,sender,respond)=> {
   if(message?.target!=='offscreen'||sender.id!==chrome.runtime.id)return false;
   if(message.type==='ENQUEUE'){
     const job=message.job;
+    const preview=previews.get(job.previewId);
+    if(job.previewId && (!preview || preview.source!==job.item.url)){
+      respond({ok:false,error:t('chooseMissing')});return false;
+    }
+    if(preview && preview.blob.size>job.config.sourceMiB*Core.MiB){
+      respond({ok:false,error:sourceTooLarge(preview.blob.size,job,false).message});return false;
+    }
+    const shared=preview?{blob:preview.blob}:{};
+    if(preview){
+      preview.submitted=false;
+      if(preview.expiry){clearTimeout(preview.expiry);previews.delete(job.previewId);}
+    }
     if(message.companion){
       // These objects live only in this queue. The MP4 uses the same source Blob.
-      const shared={};
       queue.push({...job,shared},{...message.companion,shared,item:job.item,locale:job.locale,
         config:{...job.config,format:'mp4',keepMp4:false}});
-    }else queue.push(job);
+    }else queue.push({...job,shared});
     respond({ok:true});runQueue();return false;
   }
-  if(message.type==='CANCEL'){cancelled.add(message.id);if(active?.id===message.id)active.controller.abort();}
-  if(message.type==='RELEASE'){const url=blobs.get(message.id);if(url)URL.revokeObjectURL(url);blobs.delete(message.id);}
+  if(message.type==='CANCEL'){
+    if(active?.id===message.id || queue.some(j=>j.id===message.id))cancelled.add(message.id);
+    if(active?.id===message.id)active.controller.abort();
+  }
+  // Revoke immediately even if Chrome's Save As dialog has not returned an ID.
+  if(message.type==='RELEASE'||message.type==='CANCEL'){
+    const url=blobs.get(message.id);
+    if(url)URL.revokeObjectURL(url);
+    blobs.delete(message.id);
+  }
   respond({ok:true});return false;
 });

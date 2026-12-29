@@ -3,7 +3,9 @@ const $ = id => document.getElementById(id);
 const form = $('settings-form');
 const fields = $('settings-fields');
 const statusText = $('saved');
+// undefined means not read (or unavailable), null means no saved folder.
 let folder, folderChanged=false;
+let loadingFolder=null;
 let pendingFolder = null;
 
 function toggleTarget(){
@@ -14,10 +16,44 @@ function toggleTarget(){
 $('target-preset').addEventListener('change',toggleTarget);
 
 function showLocation() {
-  $('folder-controls').classList.toggle('hidden', $('save-mode').value !== 'folder');
+  const custom=$('save-mode').value==='folder';
+  $('folder-controls').classList.toggle('hidden', !custom);
+  if (!custom) {
+    loadingFolder?.controller.abort();
+    loadingFolder=null;
+    $('choose-folder').disabled=false;
+    $('restore-folder').classList.add('hidden');
+    // Re-read the active directory on return, but retain an unsaved choice.
+    if (!folderChanged) folder=undefined;
+  } else if (folder===undefined && !loadingFolder) {
+    const controller=new AbortController();
+    loadingFolder={controller, done:loadFolder(controller.signal)};
+  }
+}
+async function loadFolder(signal) {
+  // Keep the mode selector usable. A late result only updates the folder
+  // controls, never the status of a Chrome-managed download mode.
+  $('choose-folder').disabled=true;
+  $('folder-name').textContent=t('readingFolder');
+  try {
+    const handle=await LoopFolder.get(undefined,signal);
+    if (signal.aborted) return;
+    const permitted=await LoopFolder.permitted(handle);
+    if (signal.aborted) return;
+    folder=handle || null;
+    $('restore-folder').classList.toggle('hidden', !folder || permitted);
+  } catch {
+    if (!signal.aborted) folder=undefined;
+  } finally {
+    if (!signal.aborted) {
+      showFolderName();
+      $('choose-folder').disabled=false;
+      loadingFolder=null;
+    }
+  }
 }
 function showFolderName() {
-  $('folder-name').textContent = folder?.name || t('noneFolder');
+  $('folder-name').textContent = folder===undefined ? LoopFolder.unavailable() : folder?.name || t('noneFolder');
 }
 form.addEventListener('input', () => { statusText.textContent = ''; });
 $('save-mode').addEventListener('change', showLocation);
@@ -66,13 +102,6 @@ async function loadSettings() {
   $('source-mib').value = config.sourceMiB;
   $('save-mode').value = config.saveMode;
   showLocation();
-  try {
-    folder = await LoopFolder.get();
-    $('restore-folder').classList.toggle('hidden', !folder || await LoopFolder.permitted(folder));
-  } catch {
-    statusText.textContent = t('folderAccess');
-  }
-  showFolderName();
   fields.disabled = false;
 }
 loadSettings().catch(() => { statusText.textContent = t('connection'); });
@@ -96,6 +125,11 @@ form.addEventListener('submit', async event => {
   statusText.textContent = t('savingSettings');
   try {
     if (pendingFolder && !(await pendingFolder)) return;
+    if (config.saveMode==='folder' && loadingFolder) await loadingFolder.done;
+    if (config.saveMode==='folder' && folder===undefined) {
+      statusText.textContent = LoopFolder.unavailable();
+      return;
+    }
     if (config.saveMode === 'folder' && !(await LoopFolder.permitted(folder))) {
       $('restore-folder').classList.toggle('hidden', !folder);
       statusText.textContent = t('folderAccess');
@@ -106,7 +140,7 @@ form.addEventListener('submit', async event => {
     if (selection) folderChanged=false;
     statusText.textContent = t('saved');
   } catch (error) {
-    statusText.textContent = error.message===t('folderAccess') ? t('folderAccess') : t('settingsNotSaved');
+    statusText.textContent = error instanceof LoopFolder.FolderStorageError ? error.message : t('settingsNotSaved');
   } finally {
     fields.disabled = false;
   }

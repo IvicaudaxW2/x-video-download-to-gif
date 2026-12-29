@@ -101,6 +101,9 @@
   "restoreFolder": {
     "message": "Pulihkan akses"
   },
+  "folderUnavailable": {
+    "message": "Folder tidak tersedia. Pilih “$1” atau “$2” di Setelan, lalu coba lagi."
+  },
   "folderAccess": {
     "message": "Pilih folder atau pulihkan akses di Setelan."
   },
@@ -400,5 +403,38 @@
   },
   "settingsNotSaved": {
     "message": "Pengaturan belum disimpan. Periksa lokasi unduhan dan simpan lagi."
+  },
+  "trimGif": {
+    "message": "Potong GIF…"
+  },
+  "trimVideo": {
+    "message": "Potong jadi GIF…"
+  },
+  "clipFrom": {
+    "message": "Mulai (dtk)"
+  },
+  "clipTo": {
+    "message": "Akhir (dtk)"
+  },
+  "playClip": {
+    "message": "Putar bagian terpilih"
+  },
+  "pauseClip": {
+    "message": "Jeda"
+  },
+  "resetClip": {
+    "message": "Atur ulang"
+  },
+  "selectedTime": {
+    "message": "$1 dipilih"
+  },
+  "loopClip": {
+    "message": "Pratinjau berulang"
+  },
+  "retryClip": {
+    "message": "Coba lagi"
+  },
+  "closeClip": {
+    "message": "Tutup"
   }
 }

@@ -101,6 +101,9 @@
   "restoreFolder": {
     "message": "アクセスを再許可"
   },
+  "folderUnavailable": {
+    "message": "指定のフォルダを使用できません。設定で「$1」または「$2」を選択して、もう一度お試しください。"
+  },
   "folderAccess": {
     "message": "設定でフォルダを選択するか、アクセスを再許可してください。"
   },
@@ -400,5 +403,38 @@
   },
   "settingsNotSaved": {
     "message": "設定を保存できませんでした。ダウンロード先を確認して、もう一度保存してください。"
+  },
+  "trimGif": {
+    "message": "GIF を切り抜く…"
+  },
+  "trimVideo": {
+    "message": "切り抜いて GIF に変換…"
+  },
+  "clipFrom": {
+    "message": "開始（秒）"
+  },
+  "clipTo": {
+    "message": "終了（秒）"
+  },
+  "playClip": {
+    "message": "選択範囲を再生"
+  },
+  "pauseClip": {
+    "message": "一時停止"
+  },
+  "resetClip": {
+    "message": "リセット"
+  },
+  "selectedTime": {
+    "message": "選択範囲 $1"
+  },
+  "loopClip": {
+    "message": "ループ再生"
+  },
+  "retryClip": {
+    "message": "再試行"
+  },
+  "closeClip": {
+    "message": "閉じる"
   }
 }

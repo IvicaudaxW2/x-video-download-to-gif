@@ -202,7 +202,7 @@ function decodeGif(filename,minFrames=10){
     await feed.waitForTimeout(300);
     await feed.screenshot({path:path.join(out,'timeline-menu.png')});
     assert.equal(await actions.count(),1,'timeline overlay should have exactly one group after menu remount');
-    assert.deepEqual(await feed.locator('#site-menu button').allTextContents(),['Copy video address','Copy link at current time','Post Video','Convert to GIF','Download MP4']);
+    assert.deepEqual(await feed.locator('#site-menu button').allTextContents(),['Copy video address','Copy link at current time','Post Video','Convert to GIF','Download MP4','Trim to GIF…']);
     await actions.getByText('Convert to GIF').click();
     await feed.waitForTimeout(2450);
     await feed.evaluate(id=>{
@@ -390,7 +390,7 @@ function decodeGif(filename,minFrames=10){
     const layeredMenu = layered.getByRole('menu',{name:'Site media actions'});
     await layeredMenu.getByRole('menuitem',{name:'Copy video address',exact:true}).waitFor();
     await layeredMenu.getByRole('menuitem',{name:'Download MP4',exact:true}).waitFor({timeout:2000});
-    assert.deepEqual(await layeredMenu.getByRole('menuitem').allTextContents(),['Copy video address','Copy link at current time','Post Video','Convert to GIF','Download MP4']);
+    assert.deepEqual(await layeredMenu.getByRole('menuitem').allTextContents(),['Copy video address','Copy link at current time','Post Video','Convert to GIF','Download MP4','Trim to GIF…']);
     await layeredMenu.screenshot({path:path.join(out,'overlay-right-click.png')});
     await layeredMenu.getByRole('menuitem',{name:'Download MP4',exact:true}).click();
     const [layeredJob] = await waitDownloads(0,1);
@@ -403,7 +403,7 @@ function decodeGif(filename,minFrames=10){
     await secondGifOverlay.click({button:'right'});
     const gifMenu=x.getByRole('menu',{name:'Site media actions'});
     await gifMenu.getByRole('menuitem',{name:'Download GIF',exact:true}).waitFor();
-    assert.deepEqual(await gifMenu.getByRole('menuitem').allTextContents(),['Copy Gif Address','Download GIF','Download all post media','Choose media…']);
+    assert.deepEqual(await gifMenu.getByRole('menuitem').allTextContents(),['Copy Gif Address','Download GIF','Trim GIF…','Download all post media','Choose media…']);
     await gifMenu.screenshot({path:path.join(out,'integrated-gif-menu.png')});
     await gifMenu.getByRole('menuitem',{name:'Copy Gif Address'}).click();
     assert.equal(await x.locator('body').getAttribute('data-site-click'),'Copy Gif Address');
@@ -417,11 +417,39 @@ function decodeGif(filename,minFrames=10){
       decodeGif(gif.filename);
     }
     pass('GIF overlays retain Copy Gif Address and download each of the four animations individually');
+    async function openTrim(page, locator, command){
+      const created=context.waitForEvent('page',{timeout:12000});
+      await menu(page,locator,command);
+      const editor=await created;
+      await editor.waitForURL(base+'/trim.html**');
+      await editor.waitForSelector('#export:enabled',{timeout:12000});
+      return editor;
+    }
+    const trim=await openTrim(x,secondGifOverlay,'Trim GIF…');
+    const rail=await trim.locator('#track').boundingBox();
+    for (const [id,delta] of [['start',0.2],['end',-0.4]]) {
+      const h=await trim.locator('#'+id+'-handle').boundingBox();
+      const x0=h.x+h.width/2,y=h.y+h.height/2;
+      await trim.mouse.move(x0,y);await trim.mouse.down();
+      await trim.mouse.move(x0+rail.width*delta,y,{steps:5});await trim.mouse.up();
+    }
+    await trim.waitForFunction(()=>document.querySelector('video').currentTime>0.3);
+    await trim.waitForFunction(()=>document.querySelector('video').currentTime>0.57);
+    await trim.waitForFunction(()=>document.querySelector('video').currentTime<0.44);
+    await trim.screenshot({path:path.join(out,'trim-range.png')});
+    await trim.click('#export');
+    const [cut]=await waitDownloads(4,1);
+    assert.deepEqual([cut.index,cut.format],[2,'gif']);
+    const [cutFile]=await worker.evaluate(id=>chrome.downloads.search({id}),cut.downloadId);
+    assert.equal(decodeGif(cutFile.filename,6).frames,6);
+    await trim.close();
+    await worker.evaluate(async()=>{const {jobs}=await chrome.storage.session.get('jobs');await chrome.storage.session.set({jobs:jobs.slice(0,4)});});
+    pass('GIF 2 opens in the editor, both handles drag, the selection loops and only six frames export');
     await x.goto(`https://x.com/i/status/${mixedPost}?layout=photo-link`);
     await control.goto(`${base}/app.html?panel=1&post=${mixedPost}`);await control.locator('.media-row').nth(2).waitFor();
     await x.getByRole('img',{name:'Media 2',exact:true}).click({button:'right'});
     await gifMenu.getByRole('menuitem',{name:'Download MP4',exact:true}).waitFor();
-    assert.deepEqual(await gifMenu.getByRole('menuitem').allTextContents(),['Copy video address','Copy link at current time','Post Video','Convert to GIF','Download MP4','Download all post media','Choose media…']);
+    assert.deepEqual(await gifMenu.getByRole('menuitem').allTextContents(),['Copy video address','Copy link at current time','Post Video','Convert to GIF','Download MP4','Trim to GIF…','Download all post media','Choose media…']);
     await x.setViewportSize({width:1280,height:800});
     await x.screenshot({path:path.join(out,'video-to-gif.png')});
     await gifMenu.getByRole('menuitem',{name:'Download MP4',exact:true}).click();
@@ -432,6 +460,36 @@ function decodeGif(filename,minFrames=10){
     const [exported] = await worker.evaluate(id=>chrome.downloads.search({id}),videoGif.downloadId);
     decodeGif(exported.filename);
     pass('video adds Download MP4 and Convert to GIF alongside three original site items');
+    const clipWindow=await openTrim(x,x.getByRole('img',{name:'Media 2',exact:true}),'Trim to GIF…');
+    await clipWindow.fill('#start','0.25');
+    await clipWindow.fill('#end','0.75');
+    await clipWindow.reload();
+    await clipWindow.waitForSelector('#export:enabled');
+    assert.equal(await clipWindow.inputValue('#start'),'0.25');
+    assert.equal(await clipWindow.inputValue('#end'),'0.75');
+    await clipWindow.click('#play');
+    await clipWindow.fill('#start','0');
+    await clipWindow.fill('#end','0.29');
+    await clipWindow.locator('#end-handle').press('ArrowLeft');
+    await clipWindow.waitForFunction(()=>Math.abs(document.querySelector('video').currentTime-0.25)<.002);
+    await clipWindow.click('#cancel');
+    assert.equal(await worker.evaluate(async()=>(await chrome.storage.session.get('jobs')).jobs.length),gifCount+2);
+    pass('video opens the same editor and cancel does not enqueue a download');
+    const immediate=await openTrim(x,x.getByRole('img',{name:'Media 2',exact:true}),'Trim to GIF…');
+    await immediate.fill('#start','0.25');await immediate.fill('#end','0.75');
+    // Hold the queue through the click. Closing the window must not release
+    // a source that is being handed off to the background encoder.
+    await worker.evaluate(()=>{storageChain=new Promise(resolve=>{globalThis.unblockTrim=resolve;});});
+    try{
+      await immediate.click('#export');
+      await immediate.close();
+    }finally{await worker.evaluate(()=>{globalThis.unblockTrim();delete globalThis.unblockTrim;});}
+    const [closedClip]=await waitDownloads(gifCount+2,1);
+    assert.deepEqual([closedClip.index,closedClip.format],[2,'gif']);
+    const [savedClip]=await worker.evaluate(id=>chrome.downloads.search({id}),closedClip.downloadId);
+    assert.equal(decodeGif(savedClip.filename,6).frames,6);
+    await worker.evaluate(async()=>{const {jobs}=await chrome.storage.session.get('jobs');await chrome.storage.session.set({jobs:jobs.slice(0,-1)});});
+    pass('an immediate close during video submission still exports only the chosen clip');
     const photoOverlay=x.getByRole('link',{name:'Open media 1',exact:true});
     await photoOverlay.click({button:'right'});
     assert.equal(await x.locator('#site-menu').count(),0);
@@ -464,13 +522,13 @@ function decodeGif(filename,minFrames=10){
     await panel.screenshot({path:path.join(out,'panel-gifs.png'),fullPage:true});
     const video=await context.newPage();await video.goto(`https://x.com/i/status/${videoPost}`);
     await panel.goto(`${base}/app.html?panel=1&post=${videoPost}`);await panel.locator('.media-row').waitFor();
-    await panel.locator('.media-row button').click();await panel.waitForFunction(()=>document.querySelectorAll('.job.done').length===5,{},{timeout:90000});
+    await panel.locator('.media-row [data-action=save]').click();await panel.waitForFunction(()=>document.querySelectorAll('.job.done').length===5,{},{timeout:90000});
     const fullClip=await panel.evaluate(async()=>{const{jobs}=await chrome.storage.session.get('jobs');return(await chrome.downloads.search({id:jobs.at(-1).downloadId}))[0].filename;});
     const decodedClip=spawnSync(ffmpeg,['-hide_banner','-i',fullClip,'-f','null','-'],{encoding:'utf8'});
     assert.equal(decodedClip.status,0,decodedClip.stderr);
     assert.match(decodedClip.stderr,/Duration: 00:00:01\.25/);
     pass('ordinary short video converts to GIF by default and preserves duration');
-    await panel.locator('[data-field="start"]').fill('0.25');await panel.locator('[data-field="end"]').fill('0.75');await panel.locator('.media-row button').click();
+    await panel.locator('[data-field="start"]').fill('0.25');await panel.locator('[data-field="end"]').fill('0.75');await panel.locator('.media-row [data-action=save]').click();
     await panel.waitForFunction(()=>document.querySelectorAll('.job.done').length===6,{},{timeout:60000});
     const cropped=await panel.evaluate(async()=>{const{jobs}=await chrome.storage.session.get('jobs');return(await chrome.downloads.search({id:jobs.at(-1).downloadId}))[0].filename;});
     const croppedInfo=decodeGif(cropped,5);assert.ok(croppedInfo.frames<=7,croppedInfo);pass('time range exports only the selected short clip');
@@ -480,7 +538,7 @@ function decodeGif(filename,minFrames=10){
     const mp4=await panel.evaluate(async()=>{const {jobs}=await chrome.storage.session.get('jobs');const job=jobs.find(j=>j.format==='mp4');return(await chrome.downloads.search({id:job.downloadId}))[0].filename;});
     assert.deepEqual(fs.readFileSync(mp4),media);pass('MP4 option is only in settings, persists and saves unchanged MP4');
     await options.locator('input[value="gif"]').check();await options.getByRole('button',{name:'Save settings',exact:true}).click();await options.getByText('Saved',{exact:true}).waitFor();
-    await video.goto(`https://x.com/i/status/${deniedPost}`);await panel.goto(`${base}/app.html?panel=1&post=${deniedPost}`);await panel.locator('.media-row').waitFor();await panel.locator('.media-row button').click();await panel.locator('.job.error').waitFor({timeout:60000});assert.match(await panel.locator('.job.error .job-detail').textContent(),/403/);assert.equal(deniedRequests,1);pass('HTTP 403 is surfaced once without retrying');
+    await video.goto(`https://x.com/i/status/${deniedPost}`);await panel.goto(`${base}/app.html?panel=1&post=${deniedPost}`);await panel.locator('.media-row').waitFor();await panel.locator('.media-row [data-action=save]').click();await panel.locator('.job.error').waitFor({timeout:60000});assert.match(await panel.locator('.job.error .job-detail').textContent(),/403/);assert.equal(deniedRequests,1);pass('HTTP 403 is surfaced once without retrying');
     await panel.goto(`${base}/app.html?panel=1&post=${videoPost}`);await panel.locator('.media-row').waitFor();
     await panel.evaluate(async(postId)=>{const {posts}=await chrome.storage.session.get('posts');const result=await chrome.runtime.sendMessage({type:'START_JOB',postId,itemId:posts[postId].items[0].id});await chrome.runtime.sendMessage({type:'CANCEL_JOB',id:result.job.id});},videoPost);
     await panel.locator('.job.cancelled').waitFor();await panel.getByRole('button',{name:'Clear finished'}).click();pass('queued or running export can be cancelled');
@@ -669,7 +727,7 @@ function decodeGif(filename,minFrames=10){
     await lateGrid.evaluate(async()=>{await window.loadTestMedia();await window.loadTestMedia();});
     await batchButton(lateGrid).waitFor({timeout:3000});
     assert.equal(await batchButton(lateGrid).count(),1);
-    assert.deepEqual(await lateGrid.getByRole('menuitem').allTextContents(),['Copy Gif Address','Download GIF',allLabel,'Choose media…']);
+    assert.deepEqual(await lateGrid.getByRole('menuitem').allTextContents(),['Copy Gif Address','Download GIF','Trim GIF…',allLabel,'Choose media…']);
     pass('late metadata appends one batch action to an already open menu without a second click');
     await lateGrid.close();
 
@@ -855,7 +913,7 @@ function decodeGif(filename,minFrames=10){
     await panel.goto(base+'/app.html?panel=1&post='+customId);
     await panel.locator('[data-field=start]').fill('0.2');
     await panel.locator('[data-field=end]').fill('2');
-    await panel.locator('.media-row button').click();
+    await panel.locator('.media-row [data-action=save]').click();
     const duo=await waitDownloads(0,2);
     assert.equal(pairReads,1);
     assert.deepEqual(duo.map(job=>job.format),['gif','mp4']);

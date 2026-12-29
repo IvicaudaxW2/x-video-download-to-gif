@@ -1,5 +1,37 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const Core=require('../extension/core.js');
+test('a later MP4 URL for an allowed tile is distinct from a denial',()=>{
+  const post=ready=>Core.cleanPost(Core.collectPosts({rest_id:'42',media_entities2:['a','b','c'].map(id=>({
+    id_str:id,type:'video',allow_download:id!=='b',
+    video_info:{variants:!ready&&id==='c'?[]:[{url:'https://video.twimg.com/'+id+'.mp4'}]}
+  }))})[0]);
+  const next=Core.mergePost(post(false),post(true));
+  assert.deepEqual(next.items.map(i=>i.id),['a','c']);
+  assert.deepEqual(Core.mergePost(next,post(false)).items.map(i=>i.id),['a','c']);
+});
+test('mixed restrictions cannot be rolled back by a longer or stale media list',()=>{
+  const post=allowed=>Core.collectPosts({rest_id:'42',media_entities2:['a','b','c'].map(id=>({
+    id_str:id,type:'video',allow_download:allowed.includes(id),
+    video_info:{variants:[{url:'https://video.twimg.com/'+id+'.mp4'}]}
+  }))})[0];
+  const first=post('ab'), latest=post('a');
+  const combined=Core.mergePost(first,latest);
+  assert.deepEqual(combined.items.map(i=>i.id),['a']);
+  assert.deepEqual(Core.mergePost(combined,first).items.map(i=>i.id),['a']);
+  assert.deepEqual(Core.mergePost(post('ab'),post('bc')).items.map(i=>i.id),['b']);
+  assert.deepEqual(Core.mergePost(combined,post('')).items,[]);
+  assert.deepEqual(Core.mergePost(post(''),first).items,[]);
+});
+test('trim handles cannot cross; dragging inside shifts the whole range within the source',()=>{
+  assert.deepEqual(Core.trimRange(5,[1,4],'start',4.2),[3.9,4]);
+  assert.deepEqual(Core.trimRange(5,[1,4],'end',0),[1,1.1]);
+  assert.deepEqual(Core.trimRange(5,[1,4],'move',6),[2,5]);
+  assert.deepEqual(Core.trimRange(5,[1,4],'move',-1),[0,3]);
+  assert.deepEqual(Core.trimRange(5,[1,4],'move',1.25),[1.25,4.25]);
+  assert.deepEqual(Core.trimRange(121,[0,15],'end',119),[89,119]);
+  assert.deepEqual(Core.trimRange(121,[89,119],'start',1),[1,31]);
+  assert.deepEqual(Core.trimRange(.06,[0,.06],'end',0),[0,.06]);
+});
 const postId='1234567890123456789';
 function fixture(types=['animated_gif','animated_gif','animated_gif','animated_gif']){
   return {data:{tweetResult:{result:{__typename:'Tweet',rest_id:postId,core:{user_results:{result:{legacy:{screen_name:'example'}}}},legacy:{full_text:'Four animations',extended_entities:{media:types.map((type,i)=>({type,id_str:`media${i}`,original_info:{width:320,height:240},media_url_https:`https://pbs.twimg.com/${type==='video'?'ext_tw_video_thumb':'tweet_video_thumb'}/example${i}.jpg`,video_info:{duration_millis:2000,variants:[{content_type:'video/mp4',bitrate:128000,url:`https://video.twimg.com/${type==='video'?'ext_tw_video':'tweet_video'}/example${i}.mp4`},{content_type:'application/x-mpegURL',url:'https://video.twimg.com/example.m3u8'}]}}))}}}}}};
@@ -134,11 +166,14 @@ test('offscreen messages follow all shipped interface locales and supported regi
   const root=path.join(__dirname,'../extension');
   const ctx={chrome:{},fetch:async file=>({json:()=>require(path.join(root,file))})};
   require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'i18n.js'),'utf8'),ctx);
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'folder.js'),'utf8'),ctx);
   const variants={'en-US':'en','zh-Hant-HK':'zh_TW','zh-Hans':'zh_CN','tr-TR':'tr','es-ES':'es','pt-BR':'pt_BR','de-DE':'de','id-ID':'id','vi-VN':'vi','unsupported':'en'};
   for(const lang of fs.readdirSync(path.join(root,'_locales')))variants[lang]=lang;
   for(const [tag,lang] of Object.entries(variants)){
     await ctx.lpSetLocale(tag);
     const dict=require(path.join(root,'_locales',lang,'messages.json'));
+    const warning=ctx.LoopFolder.unavailable();
+    assert.ok(warning.includes(dict.chromeFolder.message)&&warning.includes(dict.askFolder.message),tag+' folder alternatives');
     for(const key of ['awaitMedia','sizeVideo','missingPost','downloadBlocked','retryFetch']){
       assert.equal(ctx.lpText(key,11,22),dict[key].message.replace('$1','11').replace('$2','22'),tag+' '+key);
     }
@@ -157,4 +192,47 @@ test('GIF frame delays follow the clip timeline without accumulating rounding er
   assert.equal(Core.clipPlan(1,0.1,0.4,{...Core.DEFAULTS,fps:10}).frames,3);
   assert.throws(()=>Core.clipPlan(1,1,1.05,Core.DEFAULTS));
   assert.equal(Core.clipPlan(1,0,1.05,Core.DEFAULTS).frames,12);
+});
+test('a short GIF tail keeps the last sample without adding a browser pause',()=>{
+  for(const [from,to,frames,ms] of [
+    [11.76,13.27,19,1510],[5,7.01,25,2010],
+    [8,9.5,18,1500],[4,6,24,2000],[0,1.001,13,1000],
+  ]){
+    const plan=Core.clipPlan(15,from,to,Core.DEFAULTS);
+    assert.equal(plan.frames,frames);
+    const delays=Array.from({length:frames},(_,i)=>Core.gifFrameDelay(plan,i,12));
+    assert.equal(delays.reduce((sum,d)=>sum+d,0),ms);
+    assert.ok(delays.every(d=>d>=20 && d%10===0),delays.join(','));
+  }
+});
+test('GIF timing works for selectable and reduced frame rates, even after rounding',()=>{
+  for(let fps=5;fps<=20;fps++){
+    for(let cs=10;cs<=210;cs++){
+      const plan=Core.clipPlan(4,1,1+cs/100,{...Core.DEFAULTS,fps});
+      let total=0;
+      for(let i=0;i<plan.frames;i++){
+        const delay=Core.gifFrameDelay(plan,i,fps);
+        assert.ok(delay>=20 && delay%10===0,`${cs} cs at ${fps} fps, frame ${i} lasts ${delay} ms`);
+        total+=delay;
+      }
+      assert.equal(total,cs*10);
+    }
+  }
+});
+test('a range clamped to the source end rounds half centiseconds consistently',()=>{
+  for(const [duration,from,ms] of [
+    [5.144999,3.64,1500],[5.145,3.64,1510],[5.145001,3.64,1510],[5.145,3.14,2010],
+  ]){
+    const plan=Core.clipPlan(duration,from,5.15,Core.DEFAULTS);
+    const delays=Array.from({length:plan.frames},(_,i)=>Core.gifFrameDelay(plan,i,12));
+    assert.equal(delays.reduce((sum,d)=>sum+d,0),ms);
+  }
+});
+test('only the final pair shares a short tail and a single frame has a safe minimum',()=>{
+  for(const [duration,fps,expected] of [
+    [0.01,12,[20]],[0.050001,20,[30,20]],[0.25,12,[80,90,80]],[0.26,12,[80,90,70,20]],
+  ]){
+    const plan=Core.clipPlan(duration,0,null,{...Core.DEFAULTS,fps});
+    assert.deepEqual(Array.from({length:plan.frames},(_,i)=>Core.gifFrameDelay(plan,i,fps)),expected);
+  }
 });

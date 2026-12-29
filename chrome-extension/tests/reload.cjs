@@ -39,7 +39,7 @@ async function cycle(i) {
       await page.locator('video').click({button:'right',timeout:3000});
       await actions.waitFor({timeout:4000});
       assert.equal(await actions.count(),1);
-      assert.deepEqual(await actions.locator('button').allTextContents(),['Convert to GIF','Download MP4']);
+      assert.deepEqual(await actions.locator('button').allTextContents(),['Convert to GIF','Download MP4','Trim to GIF…']);
       assert.equal(await page.locator('#site > button').innerText(),'Copy video address');
     };
     await checkLive();
